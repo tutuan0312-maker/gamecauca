@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/HUD.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 14.0
+bg_color = Color(0.04, 0.07, 0.13, 0.62)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("1")
+
+[node name="White" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0)
+
+[node name="Place" type="Label" parent="."]
+offset_left = 32.0
+offset_top = 24.0
+offset_right = 432.0
+offset_bottom = 90.0
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Help" type="PanelContainer" parent="."]
+offset_left = 28.0
+offset_top = 104.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("panel")
+
+[node name="Text" type="Label" parent="Help"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "WASD: di chuyển     Chuột: nhìn     Shift: nhanh hơn
+Space: nhảy. Bấm lần nữa trên không rồi giữ: bay lên     Ctrl: rơi nhanh
+F: câu cá, lên xuống tàu, cửa hàng     C: đổi góc nhìn     Giữ R: ống nhòm     P: chụp ảnh
+G: gọi / cất tàu.  Giữ G: ghế nghỉ, đèn, túi đồ, sổ tay, thuốc
+Q W E R, Space: giằng co với cá     M: bản đồ lớn     J: sổ tay
+H: ẩn / hiện bảng này     Esc: tạm dừng"

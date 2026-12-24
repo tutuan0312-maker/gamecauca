@@ -1,0 +1,5 @@
+.godot/
+*.tmp
+/Tests/out/
+/XuatBan/*.exe
+/XuatBan/*.zip

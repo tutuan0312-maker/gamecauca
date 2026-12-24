@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://SolarSystem/SolarSystem.gd" id="1"]
+[ext_resource type="Script" path="res://SolarSystem/SkyController.gd" id="2"]
+[ext_resource type="Script" path="res://SolarSystem/OrbitManager.gd" id="3"]
+[ext_resource type="Script" path="res://SolarSystem/Stars.gd" id="4"]
+[ext_resource type="PackedScene" path="res://SolarSystem/Sun.tscn" id="5"]
+[ext_resource type="Script" path="res://Ship/Ship.gd" id="6"]
+[ext_resource type="Script" path="res://UI/ShipHud.gd" id="11"]
+[ext_resource type="PackedScene" path="res://Player/Player.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://UI/HUD.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://UI/PauseMenu.tscn" id="9"]
+[ext_resource type="Script" path="res://UI/FishingHud.gd" id="10"]
+
+[node name="SolarSystem" type="Node3D"]
+physics_interpolation_mode = 2
+script = ExtResource("1")
+
+[node name="Sky" type="WorldEnvironment" parent="."]
+script = ExtResource("2")
+
+[node name="OrbitManager" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="Sun" parent="OrbitManager" instance=ExtResource("5")]
+
+[node name="Stars" type="MultiMeshInstance3D" parent="OrbitManager"]
+script = ExtResource("4")
+
+[node name="Player" parent="." instance=ExtResource("7")]
+physics_interpolation_mode = 1
+
+[node name="Ship" type="CharacterBody3D" parent="."]
+physics_interpolation_mode = 1
+script = ExtResource("6")
+
+[node name="HUD" parent="." instance=ExtResource("8")]
+
+[node name="FishingHUD" type="CanvasLayer" parent="."]
+script = ExtResource("10")
+
+[node name="ShipHUD" type="CanvasLayer" parent="."]
+script = ExtResource("11")
+
+[node name="PauseMenu" parent="." instance=ExtResource("9")]
+player_path = NodePath("../Player")

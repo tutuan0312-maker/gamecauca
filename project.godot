@@ -1,0 +1,78 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="Fishing Angler"
+config/icon="res://UI/logo.svg"
+config/description="Chu meo cau ca qua cac hanh tinh ti hon"
+; Giu cho luu cu de khong mat the gioi dang choi.
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/TINY WORLDS"
+run/main_scene="res://UI/Title.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+boot_splash/bg_color=Color(0.02, 0.03, 0.08, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+Settings="*res://UI/Settings.gd"
+Progress="*res://Fishing/Progress.gd"
+Sound="*res://Audio/Sound.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[input]
+
+move_forward={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":87), Object(InputEventKey,"physical_keycode":4194320)]}
+move_back={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":83), Object(InputEventKey,"physical_keycode":4194322)]}
+move_left={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":65), Object(InputEventKey,"physical_keycode":4194319)]}
+move_right={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":68), Object(InputEventKey,"physical_keycode":4194321)]}
+jump={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":32)]}
+toggle_view={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":67)]}
+descend={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":4194326)]}
+boost={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":4194325)]}
+fast_time={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":84)]}
+toggle_help={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":72)]}
+interact={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":70)]}
+note_1={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":81)]}
+note_2={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":87)]}
+note_3={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":69)]}
+note_4={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":82)]}
+torch={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":86)]}
+journal={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":74)]}
+zoom={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":82)]}
+photo={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":80)]}
+bag={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":4194306)]}
+admin={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":66)]}
+use_health={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":81)]}
+use_thermo={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":69)]}
+use_cloak={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":88)]}
+toggle_map={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":77)]}
+chair={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":90)]}
+call_ship={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":71)]}
+pause={"deadzone": 0.2, "events": [Object(InputEventKey,"physical_keycode":4194305)]}
+
+[physics]
+
+common/physics_interpolation=true
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+
+[shader_globals]
+
+ambient_day={"type": "color", "value": Color(0.5, 0.58, 0.68, 1)}
+cloud_info={"type": "vec4", "value": Vector4(0.5, 0, 280, 0)}
+cloud_noise={"type": "sampler3D", "value": ""}
+see_through={"type": "float", "value": 1.0}
+sun_dir={"type": "vec3", "value": Vector3(0, 1, 0)}

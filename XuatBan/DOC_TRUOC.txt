@@ -1,0 +1,19 @@
+FISHING ANGLER
+Một trò chơi của TT
+
+CÁCH CHƠI
+1. Giải nén cả thư mục ra máy.
+2. Bấm đúp FishingAngler.exe. Không cần cài đặt, không cần mạng.
+3. Tạo thế giới mới, trong game có hướng dẫn từng bước.
+
+NẾU WINDOWS HIỆN BẢNG "Windows protected your PC"
+Game chưa có chữ ký số nên Windows chưa biết người làm là ai.
+Nếu bạn nhận file này trực tiếp từ người gửi mà bạn tin: bấm "More info" (Thông tin thêm), rồi "Run anyway" (Vẫn chạy).
+
+MÁY CẦN CÓ
+Windows 10 hoặc 11, bản 64-bit. Card đồ họa có hỗ trợ Vulkan hoặc Direct3D 12.
+Nếu game chạy chậm: Cài đặt > Mức đồ họa > Thấp.
+
+GAME LƯU GÌ TRÊN MÁY
+Lượt chơi và cài đặt: %APPDATA%\Godot\app_userdata\TINY WORLDS
+Ảnh chụp bằng phím P: thư mục Ảnh (Pictures) \ Fishing Angler

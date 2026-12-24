@@ -1,0 +1,191 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://UI/PauseMenu.gd" id="1"]
+[ext_resource type="Script" path="res://UI/Journal.gd" id="2"]
+[ext_resource type="Script" path="res://UI/Bag.gd" id="3"]
+[ext_resource type="Script" path="res://UI/Guide.gd" id="4"]
+[ext_resource type="Script" path="res://UI/ShopPanel.gd" id="5"]
+[ext_resource type="Script" path="res://UI/WardrobePanel.gd" id="wardrobe"]
+[ext_resource type="Script" path="res://UI/AdminPanel.gd" id="6"]
+[ext_resource type="Script" path="res://UI/Options.gd" id="options"]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 36.0
+content_margin_top = 30.0
+content_margin_right = 36.0
+content_margin_bottom = 30.0
+bg_color = Color(0.05, 0.08, 0.15, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.65, 0.95, 0.22)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 16
+
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 5
+script = ExtResource("1")
+
+[node name="Dim" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.01, 0.02, 0.05, 0.45)
+
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(470, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("panel")
+
+[node name="List" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Center/Panel/List"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "FISHING ANGLER"
+horizontal_alignment = 1
+
+[node name="Stats" type="HBoxContainer" parent="Center/Panel/List"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 26
+alignment = 1
+
+[node name="Resume" type="Button" parent="Center/Panel/List"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Chơi tiếp"
+
+[node name="Row1" type="HBoxContainer" parent="Center/Panel/List"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="JournalButton" type="Button" parent="Center/Panel/List/Row1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Sổ tay"
+
+[node name="BagButton" type="Button" parent="Center/Panel/List/Row1"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Túi đồ"
+
+[node name="Row2" type="HBoxContainer" parent="Center/Panel/List"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="GuideButton" type="Button" parent="Center/Panel/List/Row2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Hướng dẫn"
+
+[node name="Home" type="Button" parent="Center/Panel/List/Row2"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Về xuất phát"
+
+[node name="OptionsButton" type="Button" parent="Center/Panel/List"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Cài đặt"
+
+[node name="ModeRow" type="HBoxContainer" parent="Center/Panel/List"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Center/Panel/List/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Chế độ chơi"
+
+[node name="Mode" type="OptionButton" parent="Center/Panel/List/ModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 44)
+layout_mode = 2
+
+[node name="Keep" type="CheckButton" parent="Center/Panel/List"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Gục vẫn giữ đồ"
+
+[node name="Row3" type="HBoxContainer" parent="Center/Panel/List"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleButton" type="Button" parent="Center/Panel/List/Row3"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Màn hình chính"
+
+[node name="Quit" type="Button" parent="Center/Panel/List/Row3"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Thoát game"
+
+[node name="Guide" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("4")
+
+[node name="Journal" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("2")
+
+[node name="Bag" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("3")
+
+[node name="Shop" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("5")
+
+[node name="Wardrobe" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("wardrobe")
+
+[node name="Admin" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("6")
+
+[node name="Options" type="VBoxContainer" parent="Center/Panel"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("options")
