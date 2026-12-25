@@ -20,10 +20,18 @@ func _ready() -> void:
 	for id: Array in Journal.PARTS:
 		book.open_part(id[0])
 		await _shot("s_%s" % id[0], 0.4)
+	Progress.friends = {goc = 6, cat = 6, bang = 6, nuoc = 6, bun = 6, lua = 6, tau = 6}
+	book.open_part("diary")
+	for b: Button in book.find_children("*", "Button", true, false):
+		if b.text == "Nồi cá kho":
+			b.pressed.emit()
+	await _shot("s_cong_thuc", 0.4)
 	menu._show_page(menu.get_node("%Guide"))
 	await _shot("s_huong_dan", 0.3)
 	menu.get_node("%Guide")._open(1)
 	await _shot("s_cau_ca", 0.3)
+	menu.get_node("%Guide")._open(10)
+	await _shot("s_lang", 0.3)
 	menu._set_paused(false)
 	game.enter(Planet.create("bun"))
 	game.player.place_at(game.planet.spawn_dir, 0.3)

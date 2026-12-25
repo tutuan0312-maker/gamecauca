@@ -55,6 +55,52 @@ func _press_f() -> void:
 
 ## Đi về một điểm trong nhiều nhất `limit` giây. stop: gọi mỗi khung hình, trả về true thì đứng lại;
 ## bend: trả về điểm khác nếu phải tránh thứ gì đó.
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+## Vào chỗ `door` rồi `deep`, ra `out`, từ cả ba góc nhìn: trong thì ép mắt mèo, ra thì trả đúng góc cũ.
+func _views(where: String, door: Vector3, deep: Vector3, out: Vector3) -> void:
+	var good := true
+	for view in 3:
+		p.first_person = view == 1
+		p.front = view == 2
+		p.put(out)
+		await _wait(0.3)
+		var before := not p.boxed and not p.no_fly
+		p.put(door)
+		await _frames(3)
+		p.put(deep)
+		await _wait(0.8)
+		var mine := p.boxed and p.no_fly and p._cam_dist < 0.3 and not game.ship.can_board() and game.trial()
+		await _tap(KEY_C)
+		await _frames(2)
+		game.ship.call_here()
+		mine = mine and p.boxed and p._cam_dist < 0.3 and game.ship.state == Ship.State.STOWED
+		p.put(out)
+		await _wait(1.2)
+		var back := not p.boxed and not p.no_fly and p.first_person == (view == 1) and p.front == (view == 2) and (p._cam_dist > 2.0) == (view != 1)
+		good = good and before and mine and back
+		if not (before and mine and back):
+			print("   góc %d: trước %s, trong %s, ra %s, máy quay cách %.1f" % [view, before, mine, back, p._cam_dist])
+	p.first_person = false
+	p.front = false
+	_check("%s: trong thì ép góc nhìn thứ nhất, cấm bay, C không đổi, không gọi tàu; ra thì trả đúng góc cũ" % where, good)
+	# Gục bên trong.
+	p.put(door)
+	await _frames(3)
+	p.put(deep)
+	await _wait(0.3)
+	var was := p.boxed
+	game.vitals.hurt(9999.0, "thử")
+	await _wait(0.4)
+	var freed := game.vitals.dead and not p.no_fly and not p.boxed
+	await _until(func() -> bool: return not game.vitals.dead, 60.0)
+	await _wait(0.4)
+	_check("%s: gục bên trong thì nhả góc nhìn và đai" % where, was and freed and not p.no_fly and not p.boxed)
+
+
 func _go(to: Callable, near := 0.8, run := true, limit := 12.0, stop := Callable(), bend := Callable()) -> bool:
 	var stuck := 0.0
 	var arrived := false
@@ -127,6 +173,7 @@ func _goc() -> void:
 	await _wait(0.4)
 	_check("nửa đêm: hiện lời nhắc F", s.prompt != "" and game.fishing_hud._prompt.text == s.prompt)
 	await _press_f()
+	_check("lúc đuổi thì không bay, không gọi tàu", p.no_fly and game.trial())
 	_check("đặt ngọc: bảy hạt ánh trăng bay ra", t.phase == 1 and s.active and game.fishing_hud._player.fishing.state == Fishing.State.IDLE)
 	while t.phase == 1:
 		var best: Dictionary = {}
@@ -156,6 +203,13 @@ func _cat() -> void:
 	game.events.stop()
 	p.put(door)
 	await _wait(0.4)
+	await _views("lăng", s.frame() * Vector3(PharaohTomb.BASE - 1.0, 0.4, 0), s.frame() * Vector3(6.0, 0.4, 3.0), door)
+	if game.planet.planet_id != "cat":
+		await _back_to("cat")
+		t = s
+		t._drop = 1.0
+	p.put(door)
+	await _wait(1.0)
 	var inside := await _go(func() -> Vector3: return s.frame() * Vector3(4.0, 0.5, -1.0), 1.2, true, 8.0)
 	_check("đi được vào trong", inside and t.indoors() and s.active)
 	_check("lúc đầu tia nắng chưa tới ngọc", not t.hit)
@@ -181,7 +235,7 @@ func _bang() -> void:
 	game.orbit.set_local_time(s.center, 180.0)
 	p.put(s.spot(0.8, 6.0) + s.center * 0.5)
 	await _wait(0.5)
-	_check("ban đêm: bắt đầu", t.phase == 1 and s.active)
+	_check("ban đêm: bắt đầu, vẫn bay được", t.phase == 1 and s.active and not p.no_fly and not game.trial())
 	var lost := 0
 	var clock := 0.0
 	while t.phase == 1 and clock < 60.0:
@@ -260,7 +314,30 @@ func _nuoc() -> void:
 func _bun() -> void:
 	var t: PumpkinMaze = s
 	game.orbit.set_local_time(s.center, 180.0)
-	p.put(t.place(Vector3(3.5 * PumpkinMaze.CELL + 1.5, 0.5, 0)))
+	var out := t.place(Vector3(PumpkinMaze.EDGE + 4.0, 0.4, 0))
+	var door := t.place(Vector3(PumpkinMaze.EDGE - 1.0, 0.4, 0))
+	await _views("mê cung", door, t.place(t.cell_at(Vector2i(6, 3)) + Vector3.UP * 0.4), out)
+	if game.planet.planet_id != "bun":
+		await _back_to("bun")
+		t = s
+	game.orbit.set_local_time(s.center, 180.0)
+	# Bay ở trên thì được, rơi vào giữa thì bị đưa về cửa.
+	p.put(s.middle() + s.center * 14.0)
+	await _frames(3)
+	_check("bay phía trên mê cung thì chưa bị khoá", not p.boxed and not p.no_fly)
+	p.put(t.place(t.cell_at(Vector2i(1, 1)) + Vector3.UP * 3.0))
+	await _wait(0.4)
+	_check("rơi từ trên xuống: bị đưa về cửa, không trừ máu", not p.boxed and p.global_position.distance_to(t.place(Vector3(PumpkinMaze.EDGE + 3.0, 0, 0))) < 2.0 and Progress.hp >= 99.0)
+	# Thắp một đèn rồi bước ra.
+	p.put(door)
+	await _frames(3)
+	p.put(t.pumpkins[t.order[0]].at + (s.middle() - t.pumpkins[t.order[0]].at).normalized() * 1.4)
+	await _wait(0.3)
+	var one := t.lit
+	p.put(out)
+	await _frames(3)
+	_check("thắp một đèn rồi ra ngoài: đèn tắt hết", one == 1 and t.lit == 0 and not t.pumpkins[t.order[0]].on)
+	p.put(door)
 	await _wait(0.5)
 	_check("vào mê cung: đọc được thứ tự " + t.order_text(), s.active and t.order_text() in game.events.fx._hint.text)
 	p._torch.on = true
@@ -309,8 +386,22 @@ func _path(t: PumpkinMaze, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	return out
 
 
+func _back_to(id: String) -> void:
+	game.enter(Planet.create(id))
+	p.spawn(game.planet)
+	s = game.planet.secret
+	await _wait(0.5)
+
+
 func _lua() -> void:
 	var t: SleepingDragon = s
+	p.put(s.spot(0.2, 14.0, 12.0))
+	await _wait(0.3)
+	_check("rơi từ trên trời xuống tổ: rồng tỉnh ngay", t.phase == 1)
+	p.put(s.spot(0.2, 60.0) + s.center * 0.5)
+	await _wait(1.0)
+	_check("chạy xa thì nó ngủ lại", t.phase == 0)
+	Progress.hp = 100.0
 	p.put(s.spot(0.0, 22.0) + s.center * 0.5)
 	await _wait(0.5)
 	_check("vào tổ: rồng đang ngủ", s.active and t.phase == 0 and p.no_fly)

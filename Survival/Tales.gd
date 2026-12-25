@@ -2,6 +2,7 @@ class_name Tales
 extends RefCounted
 ## Cốt truyện: những trang nhật ký giấu trong lớp lót chiếc găng cũ, và câu dẫn khi lần đầu đặt chân tới một hành tinh.
 ## Mỗi huy hiệu mở một trang. Đủ bảy huy hiệu mở trang thứ chín, gặp Lastlight thì có trang cuối.
+## Trang công thức thì khác: bà để lại mỗi làng một dòng, thành người nhà ở làng nào mới được đọc dòng của làng đó.
 
 const PAGES: Array[Dictionary] = [
 	{id = "gang", title = "Viết trên lớp lót", when = "Không ghi ngày",
@@ -24,7 +25,10 @@ const PAGES: Array[Dictionary] = [
 		text = "Giờ thì tôi hiểu bảy cái ổ để làm gì. Ngày xưa nó bơi qua đây, đánh rơi bảy hạt sáng, và mỗi hạt lớn lên thành một thế giới. Ai gom đủ bảy thì nó biết là có người đã đi theo nó tới cùng.\n\nTay tôi run rồi, cầm cần không còn chắc. Tôi thả chiếc găng xuống nước đây. Thế nào cũng có đứa câu được.\n\nMà nếu đứa đó có cái đuôi cứ ngoe nguẩy mỗi khi cá cắn câu, thì này cháu, bà biết thế nào cháu cũng đi tìm mà."},
 	{id = "cuoi", title = "Trang cuối", when = "Kẹp dưới một chiếc vảy của Lastlight",
 		text = "Bà gặp nó rồi. Nó già, nó mệt, và nó mừng lắm khi thấy có người tới.\n\nBà không câu. Bà ngồi với nó tới sáng, rồi nhờ nó một việc: hôm nào có đứa mèo nhà bà tới đây, cứ giả vờ thua nó một trận cho nó vui.\n\nTấm ảnh trong khung là để cháu chụp đấy. Bà về trước, nồi cá kho để trên bếp. Cửa không khóa."},
+	{id = "kho", title = "Nồi cá kho", when = "Bảy mảnh giấy, bảy ngôi làng", text = ""},
 ]
+const RECIPE: Array[String] = ["goc", "bang", "cat", "lua", "bun", "tau", "nuoc"]  ## thứ tự nấu
+const WHOLE := "Bà biết cháu sẽ gom đủ mà. Công thức này một người nấu thì cũng xong, có điều chẳng bao giờ ngon. Nên bà chia làm bảy, gửi mỗi nơi một câu, để cháu phải ngồi ăn với đủ mặt người ta đã."
 
 ## Lần đầu đặt chân xuống: [dòng to, dòng nhỏ].
 const ARRIVALS := {
@@ -46,7 +50,22 @@ static func has(id: String) -> bool:
 			return Progress.badges.size() >= FishCatalog.PLANETS.size()
 		"cuoi":
 			return Progress.catches.has(FishCatalog.LAST.id)
+		"kho":
+			return VillageData.families() > 0
 	return id in Progress.badges
+
+
+## Chữ trên một trang. Công thức nấu cá thì mỗi làng một dòng, làng nào chưa thân thì để trống.
+static func words(page: Dictionary) -> String:
+	if page.id != "kho":
+		return page.text
+	var lines: Array[String] = []
+	for id in RECIPE:
+		var known := VillageData.level(id) == VillageData.LEVELS.size() - 1
+		lines.append("%s:  %s" % [VillageData.PLACES[id].name, VillageData.PLACES[id].note if known else "…"])
+	if VillageData.families() == RECIPE.size():
+		lines.append("\n" + WHOLE)
+	return "\n".join(lines)
 
 
 static func count() -> int:

@@ -1,6 +1,6 @@
 class_name Bag
 extends VBoxContainer
-## Túi đồ (phím Tab): gemi, vật phẩm, vòng điều nhiệt và ngọc khảm, trang phục, từng loại ngọc cá.
+## Túi đồ (phím Tab): gemi, thuốc, vòng điều nhiệt và ngọc khảm, trang phục, từng loại ngọc cá.
 
 signal closed
 
@@ -31,22 +31,11 @@ func refresh() -> void:
 	add_child(top)
 	var tools := HBoxContainer.new()
 	tools.alignment = BoxContainer.ALIGNMENT_CENTER
-	tools.add_theme_constant_override("separation", 16)
+	tools.add_theme_constant_override("separation", 34)
 	add_child(tools)
 	for id: String in Rules.ITEMS:
 		var item: Dictionary = Rules.ITEMS[id]
-		var b := UiKit.button("%s  ×%d\n%s (phím %s)" % [item.name, Progress.item_count(id), item.note, item.key], "", "", 66)
-		b.icon = Icons.line(ShopPanel.ICONS[id], Color(item.color).lightened(0.2).to_html(false), 32)
-		UiKit.plain_icon(b)
-		b.add_theme_constant_override("icon_max_width", 32)
-		b.add_theme_font_size_override("font_size", 15)
-		b.custom_minimum_size.x = 384
-		b.disabled = Progress.item_count(id) == 0
-		UiKit.noisy(b, "").pressed.connect(func() -> void:
-			game.vitals.use(id)
-			refresh()
-			back.grab_focus())
-		tools.add_child(b)
+		tools.add_child(UiKit.line(ShopPanel.ICONS[id], "%s ×%d: %s" % [item.name, Progress.item_count(id), item.note.to_lower()], Color(item.color).lightened(0.3), 15))
 	var middle := HBoxContainer.new()
 	middle.add_theme_constant_override("separation", 28)
 	add_child(middle)
@@ -58,7 +47,7 @@ func refresh() -> void:
 	middle.add_child(_wardrobe())
 	facts.add_child(UiKit.line("ring", "Vòng điều nhiệt cấp %d, đang chặn %d%% nóng lạnh" % [Progress.ring_level, roundi(Rules.block() * 100.0)], Color("ffd98a")))
 	facts.add_child(_sockets())
-	_say = UiKit.label("Bấm một ô ngọc bên dưới để khảm vào vòng, bấm viên đang khảm để tháo", 14, UiKit.SOFT)
+	_say = UiKit.label("Bấm một ô ngọc bên dưới để khảm vào vòng, bấm viên đang khảm để tháo%s" % ("   ·   dùng được cả ngọc trong rương" if Progress.at_home else ""), 14, UiKit.SOFT)
 	facts.add_child(_say)
 	var counts := HBoxContainer.new()
 	counts.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -68,9 +57,11 @@ func refresh() -> void:
 	counts.add_child(UiKit.line("flag", "Khu khó đã vượt: %d / %d" % [Progress.zones.size(), HardZone.INFO.size()], Color("ff9a86")))
 	counts.add_child(UiKit.line("eye", "Bí mật đã khám phá: %d / %d" % [Progress.secrets_done(), Secret.INFO.size()], Color("c9a4ff")))
 	var total := 0
+	var away := 0
 	for f in FishCatalog.shelf():
 		total += Progress.gem_count(f.id)
-	counts.add_child(UiKit.line("best", "Ngọc cá: %d viên" % total, UiKit.MINT))
+		away += Progress.stored(f.id)
+	counts.add_child(UiKit.line("best", "Ngọc cá: %d viên mang theo, %d trong rương" % [total, away], UiKit.MINT))
 	# Lưới ngọc của mọi loài, xếp theo hành tinh.
 	var grid := GridContainer.new()
 	grid.columns = 10
@@ -151,12 +142,7 @@ func _sockets() -> Control:
 
 ## Khảm vào hoặc tháo ra. Trong khu khó thì không đổi được.
 func _change(f: Dictionary, on: bool) -> void:
-	var wrong := "Đang ở khu khó, ra ngoài rồi hãy đổi ngọc" if game.planet.zone.inside else ""
-	if wrong == "":
-		if on:
-			wrong = Perks.put(f)
-		else:
-			Perks.take(f.id)
+	var wrong := Perks.change(game, f, on)
 	refresh()
 	back.grab_focus()
 	if wrong != "":
@@ -171,6 +157,7 @@ func _change(f: Dictionary, on: bool) -> void:
 func _tile(f: Dictionary) -> Control:
 	var known := Progress.catches.has(f.id)
 	var count := Progress.gem_count(f.id)
+	var chest := Progress.stored(f.id)
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", UiKit.card(6, Color(Color(f.gem.color), 0.55) if count > 0 else Color(1, 1, 1, 0.05)))
 	var box := VBoxContainer.new()
@@ -182,6 +169,11 @@ func _tile(f: Dictionary) -> Control:
 	amount.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	amount.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	picture.add_child(amount)
+	if chest > 0:
+		var far := UiKit.label("rương %d" % chest, 12, UiKit.GOLD)
+		far.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		far.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		picture.add_child(far)
 	box.add_child(UiKit.label(f.gem.name if known else "? ? ?", 14, Color.WHITE, true))
 	box.add_child(UiKit.label(FishCatalog.planet(f.planet).name, 12, UiKit.SOFT, true))
 	if not known:

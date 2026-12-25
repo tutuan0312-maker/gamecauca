@@ -11,7 +11,7 @@ func _ready() -> void:
 	add_child(game)
 	p = game.player
 	await _wait(0.5)
-	_check("mới vào: chưa có thành tựu, chưa có trang nào", Progress.feats.is_empty() and Tales.count() == 0 and Feats.LIST.size() == 10 and Tales.PAGES.size() == 10)
+	_check("mới vào: chưa có thành tựu, chưa có trang nào", Progress.feats.is_empty() and Tales.count() == 0 and Feats.LIST.size() == 11 and Tales.PAGES.size() == 11)
 	Progress.find_glove()
 	_check("câu được găng thì có trang đầu", Tales.has("gang") and "trang_gang" in Progress.feats)
 	var gemi := Progress.gemi
@@ -39,7 +39,13 @@ func _ready() -> void:
 	Progress.note("photo_cuoi")
 	_check("có trang thứ chín khi đủ bảy huy hiệu, chưa có trang cuối", Tales.count() == 9 and not Tales.has("cuoi"))
 	Progress.add_catch(FishCatalog.LAST, 505.0)
-	_check("đủ mười thành tựu, đủ mười trang", Feats.LIST.all(func(f: Dictionary) -> bool: return f.id in Progress.feats) and Tales.count() == 10)
+	_check("có trang cuối, chưa có trang công thức", Tales.count() == 10 and not Tales.has("kho") and "family" not in Progress.feats)
+	for i in Tales.RECIPE.size():
+		Progress.friends[Tales.RECIPE[i]] = VillageData.LEVELS[-1]
+		Progress.changed.emit()
+		var text := Tales.words(Tales.PAGES[-1])
+		_check("thân với %d làng: đọc được đúng %d dòng" % [i + 1, i + 1], text.count("…") == 6 - i and text.contains(VillageData.PLACES[Tales.RECIPE[i]].note) and text.contains(Tales.WHOLE) == (i == 6))
+	_check("đủ mười một thành tựu, đủ mười một trang", Feats.LIST.all(func(f: Dictionary) -> bool: return f.id in Progress.feats) and Tales.count() == 11)
 	var had := Progress.feats.duplicate()
 	Progress.save_game()
 	Progress.load_game()

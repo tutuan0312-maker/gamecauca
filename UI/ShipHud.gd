@@ -42,7 +42,7 @@ func setup(game: SolarSystem) -> void:
 	add_child(_panel)
 
 	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_prompt.offset_bottom = -84
+	_prompt.offset_bottom = -112
 	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_prompt)

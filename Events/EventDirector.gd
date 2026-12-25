@@ -21,6 +21,7 @@ const KINDS := {
 	"nuoc": ["rain"],
 	"bang": ["blizzard", "snowfall", "avalanche"],
 }
+const HARSH: Array[String] = ["tornado", "antlion", "avalanche", "fire_tornado", "eruption"]  ## không tới gần làng
 const INFO := {
 	"sandstorm": {title = "BÃO CÁT", hint = "Gió cản bước và đẩy bạn đi. Nấp sau tảng đá cho đỡ gió", time = 38.0},
 	"tornado": {title = "LỐC XOÁY KHẮP NƠI", hint = "Tránh xa chân lốc, nó hút người lên trời", time = 42.0},
@@ -43,6 +44,7 @@ var kind := ""
 var level := 0.0     ## 0..1, độ mạnh hiện tại
 var near := 1.0      ## 0 khi người chơi đã lên trên tầng mây
 var touch := 1.0     ## near, nhưng bằng 0 khi ngồi trong tàu
+var haven := 0.0     ## 0..1, người chơi đang ở trong làng
 var event: WorldEvent
 var clock := 0.0     ## đã chờ bao lâu ở hành tinh này
 var wait := FIRST
@@ -76,12 +78,21 @@ func _process(delta: float) -> void:
 		wait = FIRST
 	var top: float = _home.clouds.altitude
 	near = 1.0 - smoothstep(top - 25.0, top + 8.0, p.altitude)
-	touch = 0.0 if p.piloting or p.carried else near
+	# Trong nhà thì chỉ còn nghe gió; trong làng thì bão yếu đi và không làm đau ai.
+	var village := _home.village
+	haven = move_toward(haven, float(village != null and village.inside(p.global_position)), delta)
+	if village:
+		near *= 1.0 - 0.85 * village.shelter
+	touch = 0.0 if p.piloting or p.carried else near * (1.0 - 0.7 * haven)
+	if haven > 0.5 and kind in HARSH and state in [State.WARNING, State.ACTIVE]:
+		_enter(State.FADING)
 	if state == State.IDLE:
 		if not p.in_space() and Progress.taught:
 			clock += delta
 		if clock >= wait and near > 0.9 and touch > 0.0 and not p.fishing.busy() and not game.planet.zone.inside and not game.planet.secret.active and KINDS.has(_home.planet_id):
-			start(_choose())
+			var what := _choose()
+			if what != "":
+				start(what)
 		return
 
 	_time += delta
@@ -116,10 +127,15 @@ func _enter(next: State) -> void:
 		Sound.play("relief")
 
 
+## "" là lúc này không có sự kiện nào hợp.
 func _choose() -> String:
 	var list: Array = KINDS[_home.planet_id].duplicate()
 	if list.size() > 1:
 		list.erase(_last)
+	if haven > 0.0:
+		list = list.filter(func(k: String) -> bool: return k not in HARSH)
+		if list.is_empty():
+			return ""
 	return list[_rng.randi() % list.size()]
 
 

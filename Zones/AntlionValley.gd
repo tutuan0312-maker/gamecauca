@@ -27,7 +27,7 @@ var _air := 0.0           ## đang ở trên không bao lâu
 
 
 func make() -> void:
-	set_entry(spot(0.0, 36.0))
+	set_entry(spot(0.0, 37.5))
 	for a in LAMPS:
 		_slab(at_deg(a), 2.7)
 		add_lamp(at_deg(a) + at_deg(a).normalized() * 0.62)
@@ -132,6 +132,7 @@ func _listen(delta: float) -> void:
 			alarm = "Cát bắt đầu rung… leo lên đá hoặc đứng yên"
 		elif hush:
 			alarm = "Sâu cát đang nghe! Đứng yên"
+			game.hud.threat.feel(1)
 			_shake = maxf(_shake, 0.12)
 		if _ear > LISTEN + HUSH:
 			_ear = 0.0
@@ -149,8 +150,8 @@ func _listen(delta: float) -> void:
 			noise = 0.0
 			_ear = 0.0
 			_call_worm()
-			game.events.fx.say("SÂU CÁT!", "Chạy khỏi vòng đỏ ngay", 2.5)
-			worm.attack(p.global_position, Rules.now().warn, [p.get_rid()])
+			game.events.fx.say("SÂU CÁT!", "Cát đang sôi dưới chân. Chạy ngay", 2.5)
+			worm.attack(p.global_position, Rules.now().warn)
 	else:
 		noise = 0.0
 		_ear = 0.0
@@ -159,6 +160,10 @@ func _listen(delta: float) -> void:
 ## Sâu cát sống ở khắp hành tinh: lúc thì tự trồi lên ở đằng xa, lúc thì đuổi theo người chạy mãi trên cát.
 func roam(delta: float) -> void:
 	_bite(worm.step(delta, lerpf(0.22, 1.0, game.sky.day)))
+	if worm.warn >= 0.0 and not worm.spectacle:
+		# Đất rung càng lúc càng mạnh quanh chỗ nó sắp trồi lên.
+		game.hud.threat.feel(2)
+		p.shake = maxf(p.shake, (0.12 + 0.35 * worm.warn / Rules.now().warn) * smoothstep(30.0, 8.0, p.global_position.distance_to(worm.zone.center)))
 	if p.in_space() or inside or worm.busy:
 		return
 	_show -= delta
@@ -173,8 +178,8 @@ func roam(delta: float) -> void:
 		open_noise = 0.0
 		_open_rest = 70.0
 		_call_worm()
-		game.events.fx.say("SÂU CÁT!", "Tiếng chạy trên cát đã gọi nó tới. Ra khỏi vòng đỏ, rồi đi bộ thôi", 5.0)
-		worm.attack(p.global_position, Rules.now().warn + 0.4, [p.get_rid()])
+		game.events.fx.say("SÂU CÁT!", "Tiếng chạy trên cát đã gọi nó tới. Chạy khỏi chỗ cát đang sôi, rồi đi bộ thôi", 5.0)
+		worm.attack(p.global_position, Rules.now().warn + 0.4)
 
 
 func _call_worm() -> void:
@@ -185,10 +190,10 @@ func _call_worm() -> void:
 func _bite(burst: bool) -> void:
 	if not burst:
 		return
-	var near := p.global_position.distance_to(worm.mark.center)
+	var near := p.global_position.distance_to(worm.zone.center)
 	_shake = maxf(_shake, 1.1 * smoothstep(110.0, 10.0, near))
 	p.shake = maxf(p.shake, _shake)
-	if not worm.mark.covers(p.global_position, 6.0) or worm.spectacle:
+	if not worm.zone.covers(p.global_position, 6.0) or worm.spectacle:
 		return
 	_grace = 0.0
 	harm(HURT, "bị sâu cát nuốt hụt", p._facing * 7.0 + p.up_direction * 15.0, 0.5)
@@ -203,8 +208,8 @@ func _far_show() -> void:
 		var way := look.rotated(up, rng.randf_range(-0.6, 0.6))
 		var d := (up + way * rng.randf_range(65.0, 115.0) / planet.radius).normalized()
 		var h := planet.shape.height(d)
-		if h > 0.8 and h < 9.0 and planet.shape.normal(d).dot(d) > 0.93 and not planet.shape.in_pool(d, 20.0):
-			worm.attack(d * planet.floor_radius(d), 1.6, [], true)
+		if h > 0.8 and h < 9.0 and planet.shape.normal(d).dot(d) > 0.93 and not planet.shape.in_pool(d, 20.0) and not planet.shape.reserved(d, 10.0):
+			worm.attack(d * planet.floor_radius(d), 1.6, true)
 			return
 
 

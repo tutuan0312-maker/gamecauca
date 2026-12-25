@@ -115,6 +115,9 @@ func _draw_marks() -> void:
 		_dot(mid + locate(_game.planet.zone.center) * mid.x, 6.0, Color("ff5a4a") if not Progress.zones.has(_game.planet.planet_id) else Color("a8736c"))
 	if _game.planet.shop:
 		_dot(mid + locate(_game.planet.shop_dir) * mid.x, 5.5, Color("4fe0b0"))
+	var village := _game.planet.village
+	if village and village.seen(-1):
+		_dot(mid + locate(_game.planet.shape.village) * mid.x, 6.0, Color("ffb978"))
 	if _game.vitals.drop_here():
 		_dot(mid + locate(_game.vitals.drop_point()) * mid.x, 5.5, Color("ffb648"))
 	for t in _game.planet.shape.turtles:

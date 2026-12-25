@@ -177,6 +177,14 @@ static func panel(alpha := 0.88, radius := 14, margin := 20) -> StyleBoxFlat:
 	return s
 
 
+## Đồ trên màn hình lúc đang chơi không được nuốt cú bấm chuột, vì chuột trái là quăng câu.
+static func deaf(node: Node) -> void:
+	if node is Control:
+		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in node.get_children():
+		deaf(c)
+
+
 ## Nền thẻ nằm trong một bảng lớn.
 static func card(margin := 10, border := Color(1, 1, 1, 0.07)) -> StyleBoxFlat:
 	var s := panel(1.0, 12, margin)

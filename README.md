@@ -8,7 +8,9 @@ Một trò chơi của TT.
 
 - Bảy hành tinh có thời tiết, trọng lực, loài cá và động vật riêng: Emberfall, Dunara, Mudgrave, Verdant, The Driftwreck, Lilymere, Frostholm. Hành tinh thứ tám, Hush, hiện ra khi đủ bảy huy hiệu.
 - Giằng co với cá bằng Q W E R và Space theo nhịp nhạc. Cá có 1 đến 5 sao, tính bằng kg.
-- Lái tàu giữa các hành tinh, bản đồ lớn, khảm ngọc cá, thành tựu, cưỡi sâu cát và trượt tuyết.
+- Sáu loài thú dữ, mỗi loài ba kiểu đánh. Không đánh lại được, phải nhìn dáng lấy đà mà né.
+- Bảy ngôi làng, mỗi hành tinh một làng: mở cửa vào nhà, leo tháp, lên giường ngủ, nói chuyện, nhận việc dân làng nhờ, càng thân càng có quà. Thân với cả bảy thì ghép được một công thức nấu ăn.
+- Lái tàu giữa các hành tinh, bản đồ lớn, khảm ngọc cá, túi chín ô và rương, thành tựu, cưỡi sâu cát và trượt tuyết.
 - Mỗi thế giới mới có địa hình khác nhau.
 
 ## Phím chính
@@ -17,8 +19,12 @@ Một trò chơi của TT.
 |---|---|
 | WASD, chuột, Shift | Di chuyển, nhìn, chạy nhanh |
 | Space | Nhảy; bấm lần nữa trên không rồi giữ để bay |
-| F | Câu cá, lên xuống tàu, tương tác |
+| Chuột trái | Câu cá: giữ lấy đà, thả để quăng |
+| F | Lên xuống tàu, cửa hàng, rương, tương tác |
 | Q W E R, Space | Giằng co với cá |
+| 1-9, lăn chuột | Chọn ô trên thanh đồ; ô thuốc thì bấm số là uống |
+| ~ | Uống lại loại thuốc vừa dùng; giữ để chọn |
+| E, Q | Khảm ngọc, đánh dấu chỗ đang đứng |
 | G | Gọi hoặc cất tàu; giữ để mở vòng chọn đồ |
 | C, R, P | Đổi góc nhìn, ống nhòm, chụp ảnh |
 | M, J, Esc | Bản đồ, sổ tay, tạm dừng |

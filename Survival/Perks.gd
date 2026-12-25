@@ -2,7 +2,7 @@ class_name Perks
 extends RefCounted
 ## Khảm ngọc cá vào vòng điều nhiệt. Vòng có ba ổ, ổ thứ hai và thứ ba mở khi có 2 và 5 huy hiệu.
 ## Ngọc của mỗi hành tinh tăng một chỉ số, càng nhiều sao càng mạnh. Hai viên cùng chỉ số không cộng dồn.
-## Tháo ra thì ngọc về lại túi.
+## Tháo ra thì ngọc về lại túi, túi đầy thì vào rương. Ở Verdant khảm được cả ngọc trong rương.
 
 const STATS := {
 	"jet": {name = "Năng lượng đai", text = "Đai tên lửa đỡ tốn %d%% năng lượng", by = [5, 10, 15, 20, 20]},
@@ -59,16 +59,26 @@ static func share(stat: String) -> float:
 static func put(f: Dictionary) -> String:
 	if f.id in Progress.inlay:
 		return "Viên này đang khảm rồi"
-	if Progress.gem_count(f.id) < cost(f):
-		return "Cần %d viên %s, mới có %d" % [cost(f), f.gem.name, Progress.gem_count(f.id)]
+	if Progress.stock(f.id) < cost(f):
+		return "Cần %d viên %s, mới có %d" % [cost(f), f.gem.name, Progress.stock(f.id)]
 	for id: String in Progress.inlay.duplicate():
 		if stat_of(FishCatalog.fish(id)) == stat_of(f):
 			_give_back(id)
 	if Progress.inlay.size() >= sockets():
 		return "Hết ổ trống. Bấm một viên đang khảm để tháo ra"
-	Progress.gems[f.id] = Progress.gem_count(f.id) - cost(f)
+	Progress.take(f.id, cost(f))
 	Progress.inlay.append(f.id)
 	_done()
+	return ""
+
+
+## Khảm vào hoặc tháo ra theo ý người chơi. Trong khu khó thì không đổi được. Trả về câu báo lỗi, "" là xong.
+static func change(game: SolarSystem, f: Dictionary, on: bool) -> String:
+	if game.planet.zone.inside:
+		return "Đang ở khu khó, ra ngoài rồi hãy đổi ngọc"
+	if on:
+		return put(f)
+	take(f.id)
 	return ""
 
 
@@ -79,7 +89,7 @@ static func take(id: String) -> void:
 
 static func _give_back(id: String) -> void:
 	Progress.inlay.erase(id)
-	Progress.gems[id] = Progress.gem_count(id) + cost(FishCatalog.fish(id))
+	Progress.give(id, cost(FishCatalog.fish(id)))
 
 
 static func _done() -> void:

@@ -1,6 +1,6 @@
 class_name VitalsBar
 extends Control
-## Ba thanh phía trên mini map: máu, năng lượng đai tên lửa, thân nhiệt; bên dưới là vật phẩm và gemi.
+## Ba thanh phía trên mini map: máu, năng lượng đai tên lửa, thân nhiệt; bên dưới là gemi. Thuốc và ngọc mang theo nằm ở UI/Hotbar.gd.
 
 const WIDTH := 208.0
 const ROW := 23.0
@@ -42,17 +42,13 @@ func _draw() -> void:
 	_shape([Vector2(11, 0), Vector2(3, 10), Vector2(8, 10), Vector2(6, 17), Vector2(15, 6), Vector2(10, 6)], ROW, Color("8fe3ff"))
 	_body_heat(blink)
 	draw_arc(Vector2(9, ROW * 2.0 + 8.5), 6.0, 0, TAU, 24, Color("ffcf5a"), 3.0, true)
-	var line := ""
-	for id: String in Rules.ITEMS:
-		line += "%s %s ×%d    " % [Rules.ITEMS[id].key, {health = "máu", thermo = "nhiệt", cloak = "ẩn"}[id], Progress.item_count(id)]
-	_text(Vector2(0, ROW * 3.0 + 15.0), line, Color(0.88, 0.93, 1.0))
 	_gain = maxf(_gain - get_process_delta_time(), 0.0)
 	if Progress.gemi != _gemi:
 		_gain = 0.6 if Progress.gemi > _gemi else 0.0
 		_gemi = Progress.gemi
 	var big := 26.0 + 9.0 * sin(_gain / 0.6 * PI)  # vừa nhận gemi thì logo nảy lên
-	draw_texture_rect(Icons.gemi(), Rect2(Vector2(258, ROW * 3.0 + 10.0) - Vector2.ONE * big * 0.5, Vector2.ONE * big), false)
-	_text(Vector2(275, ROW * 3.0 + 15.0), "%d gemi" % Progress.gemi, UiKit.MINT)
+	draw_texture_rect(Icons.gemi(), Rect2(Vector2(11, ROW * 3.0 + 12.0) - Vector2.ONE * big * 0.5, Vector2.ONE * big), false)
+	_text(Vector2(30, ROW * 3.0 + 17.0), "%d gemi" % Progress.gemi, UiKit.MINT)
 	if v.cloak > 0.0:
 		_text(Vector2(0, -10.0), "TÀNG HÌNH  %d giây" % ceili(v.cloak), Color(Rules.ITEMS.cloak.color).lightened(0.25))
 	if v.soothe > 0.0:

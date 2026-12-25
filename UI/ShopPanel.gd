@@ -6,12 +6,15 @@ signal closed
 
 const ICONS := {health = "heart", thermo = "drop", cloak = "ghost"}
 
+var stall := {}  ## quầy nhỏ trong làng: {goods, name, markup, cut}, {} là cửa hàng ở Verdant. Xem VillageData.PLACES
 var back: Button
+var _note := ""  ## lời báo sau khi mua
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 14)
 	visibility_changed.connect(func() -> void:
+		_note = ""
 		if visible:
 			refresh())
 
@@ -20,24 +23,30 @@ func refresh() -> void:
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
-	add_child(UiKit.label("CỬA HÀNG", 30, Color.WHITE, true))
+	add_child(UiKit.label(stall.get("name", "CỬA HÀNG"), 30, Color.WHITE, true))
+	if not stall.is_empty():
+		add_child(UiKit.label("Hàng chở từ Verdant tới nên đắt hơn %d%%, ngọc chỉ mua lại bằng %d%% giá ở đó" % [roundi((stall.markup - 1.0) * 100.0), roundi(stall.cut * 100.0)], 16, UiKit.SOFT, true))
 	add_child(UiKit.gemi("%d gemi" % Progress.gemi, 24))
+	if _note != "":
+		add_child(UiKit.label(_note, 16, UiKit.GOLD, true))
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 34)
 	add_child(columns)
 	var left := _column(columns, "MUA", 500)
-	for id: String in Rules.ITEMS:
+	for id: String in stall.get("goods", Rules.ITEMS.keys()):
 		var item: Dictionary = Rules.ITEMS[id]
-		_row(left, Icons.line(ICONS[id], item.color), "%s  (có %d)" % [item.name, Progress.item_count(id)], "%s. Phím %s" % [item.note, item.key], item.price, buy.bind(id))
+		_row(left, Icons.line(ICONS[id], item.color), "%s  (có %d)" % [item.name, Progress.stock(id)], item.note, price_of(id), buy.bind(id))
 	var level := Progress.ring_level
-	if level < Rules.RINGS.size():
+	if not stall.is_empty():
+		left.add_child(UiKit.label("Nâng vòng điều nhiệt và cất đồ vào rương thì về Verdant", 14, UiKit.SOFT))
+	elif level < Rules.RINGS.size():
 		var price: int = Rules.RINGS[level].price
 		_row(left, Icons.line("ring", "ffcf5a"), "Vòng điều nhiệt cấp %d" % (level + 1), "%s (nay %s). Ở lâu được tại: %s" % [Rules.ring_text(level + 1).capitalize().left(1) + Rules.ring_text(level + 1).substr(1), "%d%%" % roundi(Rules.RINGS[level - 1].block * 100.0), Rules.ring_good(level + 1)], price, upgrade)
 	else:
 		left.add_child(UiKit.label("Vòng điều nhiệt đã đạt cấp cao nhất (%s)" % Rules.ring_text(level), 16, UiKit.SOFT))
 
 	var right := _column(columns, "BÁN NGỌC", 500)
-	var stock := FishCatalog.shelf().filter(func(f: Dictionary) -> bool: return Progress.gem_count(f.id) > 0)
+	var stock := FishCatalog.shelf().filter(func(f: Dictionary) -> bool: return Progress.stock(f.id) > 0)
 	if stock.is_empty():
 		right.add_child(UiKit.label("Chưa có ngọc để bán. Mỗi con cá câu được cho một viên.", 16, UiKit.SOFT))
 	else:
@@ -55,19 +64,28 @@ func refresh() -> void:
 		var all := UiKit.button("Bán tất cả   ·   +%d gemi" % total, "gemi", "Primary", 52)
 		UiKit.noisy(all, "").pressed.connect(sell_all)
 		right.add_child(all)
-	back = UiKit.back_button("Rời cửa hàng")
+	back = UiKit.back_button("Rời cửa hàng" if stall.is_empty() else "Rời quầy")
 	back.pressed.connect(closed.emit)
 	add_child(back)
 
 
-static func worth(f: Dictionary) -> int:
-	return Progress.gem_count(f.id) * Rules.gem_price(f)
+func worth(f: Dictionary) -> int:
+	return Progress.stock(f.id) * gem_price(f)
+
+
+## Giá ở chỗ này.
+func price_of(id: String) -> int:
+	return roundi(Rules.ITEMS[id].price * float(stall.get("markup", 1.0)))
+
+
+func gem_price(f: Dictionary) -> int:
+	return roundi(Rules.gem_price(f) * float(stall.get("cut", 1.0)))
 
 
 func buy(id: String) -> void:
-	if not _pay(Rules.ITEMS[id].price):
+	if not _pay(price_of(id)):
 		return
-	Progress.items[id] = Progress.item_count(id) + 1
+	_note = "Túi đầy, %s đã vào rương cạnh cửa hàng ở Verdant" % String(Rules.ITEMS[id].name).to_lower() if Progress.give(id, 1) > 0 else ""
 	Sound.ui("ui_buy")
 	_done()
 
@@ -82,9 +100,9 @@ func upgrade() -> void:
 
 
 func sell(id: String, count: int) -> void:
-	var n := mini(count, Progress.gem_count(id))
-	Progress.gems[id] = Progress.gem_count(id) - n
-	Progress.gemi += n * Rules.gem_price(FishCatalog.fish(id))
+	var n := mini(count, Progress.stock(id))
+	Progress.take(id, n)
+	Progress.gemi += n * gem_price(FishCatalog.fish(id))
 	Sound.ui("ui_sell")
 	_done()
 
@@ -92,7 +110,7 @@ func sell(id: String, count: int) -> void:
 func sell_all() -> void:
 	for f in FishCatalog.shelf():
 		Progress.gemi += worth(f)
-		Progress.gems[f.id] = 0
+		Progress.take(f.id, Progress.stock(f.id))
 	Sound.ui("ui_sell", 2.0)
 	_done()
 
@@ -133,8 +151,9 @@ func _row(parent: Control, picture: Texture2D, title: String, note: String, pric
 
 
 func _gem_row(parent: Control, f: Dictionary) -> void:
-	var count := Progress.gem_count(f.id)
-	var row := _card(parent, PearlModel.picture(f, true, Vector2(50, 50)), "%s  ×%d" % [f.gem.name, count], "%d gemi mỗi viên" % Rules.gem_price(f))
+	var count := Progress.stock(f.id)
+	var chest := Progress.stored(f.id) if Progress.at_home else 0
+	var row := _card(parent, PearlModel.picture(f, true, Vector2(50, 50)), "%s  ×%d" % [f.gem.name, count], "%d gemi mỗi viên%s" % [gem_price(f), "   ·   %d trong rương" % chest if chest > 0 else ""])
 	for amount: int in [1] if count == 1 else [1, count]:
 		var b := UiKit.button("Bán %d" % amount, "", "", 44)
 		b.custom_minimum_size.x = 88

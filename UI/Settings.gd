@@ -8,7 +8,7 @@ const PATH := "user://settings.cfg"
 ## Mục nào lưu ở nhóm nào.
 const SAVED := {
 	screen = ["fullscreen", "sharp", "edges", "shadows", "glow", "depth", "bright", "vivid", "fps", "vsync"],
-	comfort = ["calm", "sensitivity"], audio = ["master", "music", "sfx", "air"], game = ["world"],
+	comfort = ["calm", "hold_mash", "sensitivity"], audio = ["master", "music", "sfx", "air"], game = ["world"],
 }
 const PRESETS := {
 	"Thấp": {sharp = 0.65, edges = 0, shadows = 1, glow = false, depth = false},
@@ -33,12 +33,15 @@ var vivid := 1.0           ## độ rực màu
 var fps := 0               ## giới hạn khung hình mỗi giây, 0 = không giới hạn
 var vsync := true
 var calm := false          ## giảm rung lắc và chớp sáng
+var hold_mash := false     ## giữ Space thay cho bấm liên tục
 var sensitivity := 2.5
 var master := 1.0         ## âm lượng tổng rồi tới ba nhóm, 0..1
 var music := 0.7
 var sfx := 0.8
 var air := 0.8
 var world := 0             ## ô lưu đang chơi, xem Fishing/Progress.gd
+
+var _mash := 0.0           ## tới lần bấm tự động kế tiếp
 
 
 func _ready() -> void:
@@ -112,6 +115,18 @@ func dress_air(env: Environment, rich := 1.0) -> void:
 ## Nhân với độ rung; chế độ dịu mắt chỉ còn một phần nhỏ.
 func motion() -> float:
 	return 0.2 if calm else 1.0
+
+
+## Bật "Giữ Space thay cho bấm liên tục" thì đang giữ Space là tự tính bảy lần bấm mỗi giây.
+func auto_mash(delta: float) -> bool:
+	if not hold_mash or not Input.is_action_pressed("jump"):
+		_mash = 0.0
+		return false
+	_mash += delta * 7.0
+	if _mash < 1.0:
+		return false
+	_mash -= 1.0
+	return true
 
 
 func set_fullscreen(on: bool) -> void:

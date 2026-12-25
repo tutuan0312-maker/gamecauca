@@ -1,6 +1,7 @@
 class_name Site
 extends Node3D
 ## Phần dùng chung của khu khó và kịch bản ẩn: chỗ đặt trên hành tinh, dựng hình, đòn rơi có vòng đỏ báo trước.
+## Đòn của con vật (Kraken, rồng) thì đặt _mark.quiet: không có vòng đỏ, chỉ có cảnh báo chung.
 
 var planet: Planet
 var game: SolarSystem
@@ -228,6 +229,12 @@ func polar(pos: Vector3) -> Vector2:
 	var d := pos.normalized()
 	var flat := d - center * d.dot(center)
 	return Vector2(gate.signed_angle_to(flat, center), d.distance_to(center) * ball())
+
+
+## Cách tâm bao nhiêu mét, đo cùng kiểu với spot(): polar() đo dây cung nên ở xa tâm hụt đi chừng một mét.
+func reach(pos: Vector3) -> float:
+	var d := pos.normalized()
+	return (d / maxf(d.dot(center), 0.01) - center).length() * ball()
 
 
 func high(pos: Vector3) -> float:

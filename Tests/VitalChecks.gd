@@ -40,9 +40,9 @@ func _body() -> void:
 	_check("trúng đòn 40: còn 60 máu, người giật, màn hình chớp đỏ", is_equal_approx(Progress.hp, 60.0) and p.body.flinch > 0.9)
 	await _wait(6.0)
 	_check("máu không tự hồi", is_equal_approx(Progress.hp, 60.0))
-	await _press(KEY_Q)
-	_check("Q: uống bình máu", Progress.hp == 100.0 and Progress.item_count("health") == 1)
-	await _press(KEY_Q)
+	await _press(KEY_QUOTELEFT)
+	_check("~: uống bình máu", Progress.hp == 100.0 and Progress.item_count("health") == 1)
+	await _press(KEY_QUOTELEFT)
 	_check("máu đầy thì không phí bình", Progress.item_count("health") == 1)
 	Progress.hp = 10.0
 	await _wait(1.5)
@@ -112,8 +112,8 @@ func _body() -> void:
 	_check("đứng ở Lửa buổi trưa với vòng cấp 1: %.0f giây thì bắt đầu mất máu, thân nhiệt %.1f" % [wait, Progress.warmth], wait > 4.0 and wait < 20.0)
 	await _wait(3.0)
 	_check("quá nóng thì mất máu (còn %.0f)" % Progress.hp, Progress.hp < 98.0 and Progress.hp > 60.0)
-	await _press(KEY_E)
-	_check("E: thuốc điều nhiệt đưa về 38 độ", Progress.warmth < 38.3 and Progress.item_count("thermo") == 0 and v.soothe > 40.0)
+	v.use("thermo")
+	_check("thuốc điều nhiệt đưa về 38 độ", Progress.warmth < 38.3 and Progress.item_count("thermo") == 0 and v.soothe > 40.0)
 	var before := Progress.hp
 	await _wait(2.0)
 	_check("thuốc còn tác dụng thì không mất máu", Progress.hp == before and Progress.warmth < 38.3)
@@ -175,29 +175,34 @@ func _death() -> void:
 	v.hurt(500.0, "thử gục")
 	await _wait(0.8)
 	_check("gục: nằm ngửa, không cử động, sự kiện dừng", v.dead and p.stun > 0.0 and p.body._down > 0.9 and game.events.state == EventDirector.State.IDLE)
-	_check("rơi hết ngọc và nửa số gemi", Progress.gems.is_empty() and Progress.gemi == 51 and int(Progress.drop.gemi) == 50 and int(Progress.drop.gems.ca_bong) == 3)
+	var kept := 0
+	for id: String in Progress.drop.gems:
+		kept += int(Progress.drop.gems[id])
+	_check("rơi hết ngọc và nửa số gemi, 30%% mất hẳn, túi rơi giữ %d viên và %d gemi" % [kept, int(Progress.drop.gemi)], Progress.gems.is_empty() and Progress.gemi == 51 and int(Progress.drop.gemi) == 35 and kept == 3)
+	_check("thuốc không rơi", Progress.item_count("health") == 2)
 	var t := 0.0
 	while v.dead and t < 60.0:
 		await get_tree().process_frame
 		OS.delay_msec(4)
 		t += 1.0 / 60.0
 	await _wait(1.0)
-	_check("tỉnh lại ở Verdant, đầy máu, đứng trên đất", game.planet.planet_id == "goc" and Progress.hp == 100.0 and p.is_on_floor() and p.stun <= 0.0 and not game.planet.is_filling())
+	_check("tỉnh lại ở Verdant, 70% máu, đứng trên đất", game.planet.planet_id == "goc" and is_equal_approx(Progress.hp, 70.0) and p.is_on_floor() and p.stun <= 0.0 and not game.planet.is_filling())
 	_check("huy hiệu và vòng không mất", Progress.badges == ["goc"] and Progress.ring_level == 5)
 	Progress.load_game()
-	_check("túi rơi được lưu lại", int(Progress.drop.get("gemi", 0)) == 50 and Progress.drop.planet == "bang")
+	_check("túi rơi được lưu lại", int(Progress.drop.get("gemi", 0)) == 35 and Progress.drop.planet == "bang")
 	game.enter(Planet.create("bang"))
 	p.place_at(game.planet.spawn_dir, 0.3)
 	await _wait(0.5)
 	_check("quay lại: thấy túi trên bản đồ, chưa nhặt khi còn xa", v.drop_here() and v._bag != null)
 	p.place_at(at, 0.3)
 	await _wait(0.5)
-	_check("lại gần thì nhặt lại đủ", Progress.drop.is_empty() and Progress.gemi == 101 and Progress.gem_count("ca_bong") == 3 and Progress.gem_count("ca_mua") == 1)
+	_check("lại gần thì nhặt lại đủ phần còn lại", Progress.drop.is_empty() and Progress.gemi == 86 and Progress.gem_count("ca_bong") + Progress.gem_count("ca_mua") == 3)
 	Progress.keep = true
 	v.hurt(500.0, "thử gục")
 	await _wait(0.3)
-	_check("bật giữ đồ thì không rơi gì", v.dead and Progress.gemi == 101 and Progress.drop.is_empty())
+	_check("bật giữ đồ thì không rơi gì", v.dead and Progress.gemi == 86 and Progress.drop.is_empty())
 	await _until(func() -> bool: return not v.dead, 60.0)
+	_check("không rơi đồ thì tỉnh lại đầy máu", Progress.hp == 100.0)
 
 
 func _shop() -> void:
@@ -223,8 +228,7 @@ func _shop() -> void:
 	Progress.load_game()
 	_check("mua bán được lưu ngay", Progress.gemi == 75 and Progress.ring_level == 2)
 	await _press(KEY_ESCAPE)
-	await _press(KEY_ESCAPE)
-	_check("Esc hai lần: rời cửa hàng", not get_tree().paused)
+	_check("Esc: rời cửa hàng là chơi tiếp luôn", not get_tree().paused and not menu.visible)
 	await _press(KEY_TAB)
 	_check("Tab: túi đồ", get_tree().paused and menu.get_node("%Bag").visible)
 	await _press(KEY_TAB)

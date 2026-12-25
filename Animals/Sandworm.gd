@@ -10,14 +10,16 @@ const MARK := 5.4
 const LONG := 5.2       ## cả cú phóng kéo dài bao nhiêu giây
 
 var busy := false
-var warn := -1.0        ## đang báo trước
+var warn := -1.0        ## đang đào lên, chưa ló ra
 var spectacle := false  ## chỉ trồi lên ở xa cho người chơi thấy, không đánh ai
-var mark := WarnMark.new()
+var zone := HitZone.new()
 
 var _planet: Planet
 var _links: Array[MeshInstance3D] = []
 var _petals: Array[Node3D] = []
 var _dust := Puffs.new()
+var _boil := MeshInstance3D.new()   ## mặt cát gợn sóng ngay chỗ nó sắp trồi lên
+var _sand := ShaderMaterial.new()
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
 var _t := -1.0
@@ -27,7 +29,11 @@ var _rng := RandomNumberGenerator.new()
 
 func build(planet: Planet) -> void:
 	_planet = planet
-	add_child(mark)
+	_sand.shader = preload("res://Shaders/SandBoil.gdshader")
+	_boil.material_override = _sand
+	_boil.top_level = true
+	_boil.visible = false
+	add_child(_boil)
 	add_child(_dust)
 	_dust.setup(120, Color(Color("dcb074"), 0.65))
 	_dust.grow = 2.2
@@ -87,8 +93,38 @@ func _petal(parent: Node3D, r: float, a: float) -> Node3D:
 	return hinge
 
 
-## Lao lên tại một điểm sau `wait` giây báo trước.
-func attack(at: Vector3, wait: float, skip: Array[RID] = [], show_off := false) -> void:
+## Tấm cát tròn ôm theo mặt đất, sóng do shader làm. UV.x: 0 ở giữa, 1 ở mép.
+func _ripple(at: Vector3) -> void:
+	var up := at.normalized()
+	var side := up.cross(Vector3(0.31, 0.83, 0.47)).normalized()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 15:
+		for i in 33:
+			var d := (at + side.rotated(up, TAU * i / 32.0) * MARK * 1.35 * j / 14.0).normalized()
+			st.set_normal(d)
+			st.set_uv(Vector2(j / 14.0, 0))
+			st.add_vertex(d * _planet.floor_radius(d))
+	for j in 14:
+		for i in 32:
+			var a := j * 33 + i
+			for k: int in [a, a + 1, a + 33, a + 1, a + 34, a + 33]:
+				st.add_index(k)
+	_boil.mesh = st.commit()
+	_boil.global_transform = Transform3D()
+
+
+## Lao lên tại một điểm sau khi đào `wait` giây.
+## Chỗ thân nó đang vồng lên khỏi cát, ZERO nếu còn nằm dưới đất. Điểm trả về nằm sát mặt cát, giữa cú phóng.
+func shown() -> Vector3:
+	var high := 0.0
+	for one in _links:
+		if one.visible:
+			high = maxf(high, one.global_position.length() - _from.length())
+	return (_from + _to) * 0.5 if high > 7.0 else Vector3.ZERO
+
+
+func attack(at: Vector3, wait: float, show_off := false) -> void:
 	if busy:
 		return
 	busy = true
@@ -98,13 +134,13 @@ func attack(at: Vector3, wait: float, skip: Array[RID] = [], show_off := false) 
 	warn = 0.0
 	_t = -1.0
 	_from = at
-	mark.center = at
+	zone.circle(at, MARK)
+	_ripple(at)
+	_boil.visible = true
 	var up := at.normalized()
 	var way := up.cross(TerrainShape.random_dir(_rng)).normalized()
 	var d := (up + way * SPAN / _planet.radius).normalized()
 	_to = d * _planet.floor_radius(d)
-	if not show_off:
-		mark.place(at, MARK, skip)
 
 
 ## Trả về true đúng lúc cái miệng phóng lên khỏi cát.
@@ -113,15 +149,17 @@ func step(delta: float, bright: float) -> bool:
 	var up := _from.normalized()
 	if warn >= 0.0:
 		warn += delta
-		mark.fill(-1.0 if spectacle else warn / _wait)
+		_sand.set_shader_parameter("power", warn / _wait)
+		_sand.set_shader_parameter("clock", warn)
+		_sand.set_shader_parameter("bright", bright)
 		Sound.keep("worm_dig", 1.0, 0.9 + 0.3 * warn / _wait, _from)
-		if _rng.randf() < delta * 60.0:
+		if _rng.randf() < delta * (30.0 + 60.0 * warn / _wait):
 			var out := up.cross(TerrainShape.random_dir(_rng)).normalized()
-			_dust.emit(_from + out * _rng.randf_range(0.5, MARK) + up * 0.3, up * _rng.randf_range(1.5, 5.0), _rng.randf_range(0.7, 1.5), 1.0)
+			_dust.emit(_from + out * _rng.randf_range(0.5, MARK) + up * 0.3, up * _rng.randf_range(1.5, 3.0 + 5.0 * warn / _wait), _rng.randf_range(0.7, 1.5), 1.0)
 		if warn >= _wait:
 			warn = -1.0
 			_t = 0.0
-			mark.visible = false
+			_boil.visible = false
 			burst = true
 			Sound.at("worm_hit", _from)
 			for i in 40:

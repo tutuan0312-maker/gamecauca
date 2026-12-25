@@ -10,7 +10,7 @@ var twigs: Array[Dictionary] = []   ## {at, node, broken}
 
 
 func make() -> void:
-	set_entry(spot(0.0, 35.0))
+	set_entry(spot(0.0, 36.5))
 	for a in LAMPS:
 		_mound(at_deg(a), 2.4)
 		add_lamp(at_deg(a) + at_deg(a).normalized() * 0.35)

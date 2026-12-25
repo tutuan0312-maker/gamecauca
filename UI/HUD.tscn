@@ -44,7 +44,8 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 17
 text = "WASD: di chuyển     Chuột: nhìn     Shift: nhanh hơn
 Space: nhảy. Bấm lần nữa trên không rồi giữ: bay lên     Ctrl: rơi nhanh
-F: câu cá, lên xuống tàu, cửa hàng     C: đổi góc nhìn     Giữ R: ống nhòm     P: chụp ảnh
-G: gọi / cất tàu.  Giữ G: ghế nghỉ, đèn, túi đồ, sổ tay, thuốc
-Q W E R, Space: giằng co với cá     M: bản đồ lớn     J: sổ tay
+Chuột trái: câu cá     F: lên xuống tàu, cửa hàng, rương     C: đổi góc nhìn     Giữ R: ống nhòm
+1-9, lăn chuột: chọn ô, uống thuốc     ~: uống lại, giữ ~: chọn thuốc     E: khảm ngọc     Q: đánh dấu
+G: gọi / cất tàu.  Giữ G: ghế nghỉ, đèn, túi đồ, sổ tay     M: bản đồ lớn     P: chụp ảnh
+Q W E R, Space: giằng co với cá
 H: ẩn / hiện bảng này     Esc: tạm dừng"

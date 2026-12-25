@@ -6,6 +6,7 @@ extends Node3D
 const REACH := 6.0   ## đứng gần quầy thế này thì mua bán được
 const CLEAR := 7.0   ## quanh cửa hàng không mọc cây cỏ
 
+var stash := Stash.new()  ## rương đồ đứng cạnh nhà
 var _keeper: MeshInstance3D
 var _sign: MeshInstance3D
 
@@ -137,6 +138,8 @@ func build(planet: Planet) -> void:
 	_sign.mesh = gem.mesh(mat)
 	add_child(_sign)
 
+	add_child(stash)
+	stash.build(planet, self)
 	var text := Label3D.new()
 	text.text = "CỬA HÀNG"
 	text.font_size = 96

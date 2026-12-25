@@ -1,6 +1,6 @@
 class_name Feats
 extends RefCounted
-## Mười thành tựu. Tiến độ tính thẳng từ những gì đã lưu trong Progress, nên thế giới cũ cũng được tính.
+## Mười một thành tựu. Tiến độ tính thẳng từ những gì đã lưu trong Progress, nên thế giới cũ cũng được tính.
 
 const LIST: Array[Dictionary] = [
 	{id = "first", name = "First Nibble", text = "Câu được con cá đầu tiên", icon = "rod", goal = 1, gemi = 20},
@@ -11,6 +11,7 @@ const LIST: Array[Dictionary] = [
 	{id = "photos", name = "Smile, Planet!", text = "Chụp ảnh ở cả tám hành tinh", icon = "camera", goal = 8, gemi = 100},
 	{id = "zones", name = "Danger Is My Hobby", text = "Mở rương ở cả bảy khu khó", icon = "flag", goal = 7, gemi = 200},
 	{id = "secrets", name = "Curiosity Fed the Cat", text = "Khám phá cả bảy bí mật", icon = "eye", goal = 7, gemi = 200},
+	{id = "family", name = "A Seat at Every Table", text = "Thành người nhà ở cả bảy ngôi làng", icon = "village", goal = 7, gemi = 250},
 	{id = "badges", name = "Seven for the Glove", text = "Có đủ bảy huy hiệu", icon = "planet", goal = 7, gemi = 200},
 	{id = "last", name = "One Last Light", text = "Gặp Lastlight ở Hush", icon = "gem", goal = 1, gemi = 300},
 ]
@@ -36,6 +37,8 @@ static func done(id: String) -> int:
 			return Progress.zones.size()
 		"secrets":
 			return Progress.secrets_done()
+		"family":
+			return VillageData.families()
 		"badges":
 			return Progress.badges.size()
 	return int(Progress.catches.has(FishCatalog.LAST.id))

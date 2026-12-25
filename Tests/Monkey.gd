@@ -2,7 +2,7 @@ extends "res://Tests/Checks.gd"
 ## Bấm phím loạn xạ khắp các hành tinh để tìm lỗi lạ. Tham số: hạt giống, số phút mỗi hành tinh, các hành tinh.
 ## godot --headless --fixed-fps 60 --path . res://Tests/Monkey.tscn -- 1 2 goc cat
 
-const KEYS: Array[Key] = [KEY_W, KEY_W, KEY_W, KEY_A, KEY_S, KEY_D, KEY_SHIFT, KEY_SPACE, KEY_SPACE, KEY_CTRL, KEY_F, KEY_F, KEY_F, KEY_Q, KEY_W, KEY_E, KEY_R, KEY_X, KEY_C, KEY_Z, KEY_V, KEY_G, KEY_T, KEY_H, KEY_M, KEY_J, KEY_TAB, KEY_ESCAPE, KEY_1, KEY_4]
+const KEYS: Array[Key] = [KEY_W, KEY_W, KEY_W, KEY_A, KEY_S, KEY_D, KEY_SHIFT, KEY_SPACE, KEY_SPACE, KEY_CTRL, KEY_F, KEY_F, KEY_F, KEY_Q, KEY_W, KEY_E, KEY_R, KEY_QUOTELEFT, KEY_C, KEY_Z, KEY_V, KEY_G, KEY_T, KEY_H, KEY_M, KEY_J, KEY_TAB, KEY_ESCAPE, KEY_1, KEY_2, KEY_4]
 
 var rng := RandomNumberGenerator.new()
 var seen := {}
@@ -66,6 +66,8 @@ func _ready() -> void:
 				continue
 			_key(key, true)
 			held[key] = true
+			if rng.randf() < 0.35 and not get_tree().paused:
+				_click(rng.randf() < 0.5)
 			if rng.randf() < 0.3 and not get_tree().paused:
 				p._forward = p._forward.rotated(p.up_direction, rng.randf_range(-1.5, 1.5))
 			seen["%s/%d/%s%s%s" % [game.planet.planet_id, p.fishing.state, "tàu" if p.piloting else "", "cưỡi" if p.riding else "", "ghế" if p.chair.used else ""]] = true

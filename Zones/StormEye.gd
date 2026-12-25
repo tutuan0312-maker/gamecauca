@@ -70,7 +70,7 @@ func tick(delta: float) -> void:
 	_rain.level = move_toward(_rain.level, 0.85 * storm, delta * 0.8)
 	_rain.way = (around * 0.8 - up).normalized()
 	_rain.step(delta, lerpf(0.25, 0.9, game.sky.day))
-	if inside and not opened and p.altitude < 0.15:
+	if showing() and p.altitude < 0.15:
 		dunk(12.0, "rơi xuống mắt bão", "Rơi xuống nước rồi! Quay lại chỗ an toàn")
 
 

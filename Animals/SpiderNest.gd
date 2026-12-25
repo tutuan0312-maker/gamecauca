@@ -102,6 +102,8 @@ func _process(delta: float) -> void:
 		_hang_bags()
 		state = State.CALM
 	_listen(delta, gap < HEAR and _awake())
+	if gap < HEAR and _awake() and stuck <= 0:
+		game.hud.threat.feel(1 if state == State.CALM else 2)
 	_hold(delta)
 	_pose(delta)
 
@@ -170,19 +172,25 @@ func _hold(delta: float) -> void:
 	game.vitals.hurt(1.5 * delta, "bị Granny Silk trói", false)
 	_wrap.global_transform = Transform3D(p.body.global_basis.orthonormalized(), p.get_global_transform_interpolated().origin)
 	game.events.fx.progress(1.0 - float(stuck) / BREAK)
+	if Settings.auto_mash(delta):
+		_wriggle()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if stuck > 0 and event.is_action_pressed("jump") and not event.is_echo():
 		get_viewport().set_input_as_handled()
-		stuck -= 1
-		game.player.body.yank = 1.0
-		Sound.play("swing", -6.0, 1.3)
-		if stuck <= 0:
-			game.events.fx.progress(-1.0)
-			game.player.stun = 0.0
-			Sound.play("ui_join")
-			game.player.say("Thoát rồi! Nhớ đứng im lúc mắt bà ấy đỏ")
+		_wriggle()
+
+
+func _wriggle() -> void:
+	stuck -= 1
+	game.player.body.yank = 1.0
+	Sound.play("swing", -6.0, 1.3)
+	if stuck <= 0:
+		game.events.fx.progress(-1.0)
+		game.player.stun = 0.0
+		Sound.play("ui_join")
+		game.player.say("Thoát rồi! Nhớ đứng im lúc mắt bà ấy đỏ")
 
 
 # ---------------------------------------------------------------- việc người chơi làm được, Touch gọi tới
@@ -204,8 +212,8 @@ func use() -> void:
 		Sound.play("cat_happy", -3.0)
 		Sound.at("scorpion_warn", _body.global_position, -6.0, 1.5)
 		if int(Progress.tally.get("pet_spider", 0)) == 0:
-			Progress.items.cloak = Progress.item_count("cloak") + 1
-			p.say("Granny Silk tặng bạn 1 thuốc che giấu, bà bảo để dành mà trốn cá sấu")
+			var full := Progress.give("cloak", 1) > 0
+			p.say("Granny Silk tặng bạn 1 thuốc che giấu, bà bảo để dành mà trốn cá sấu" + ("   ·   túi đầy nên nó đã vào rương" if full else ""))
 		else:
 			p.say("Granny Silk khẽ gõ chân vào tay bạn. Tay bà lông lá mà ấm")
 		Progress.note("pet_spider")

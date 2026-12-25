@@ -71,7 +71,7 @@ func _scatter(p: Array) -> void:
 			continue
 		if _planet.near_shop(d, 3.0 if p[7] > 0.0 else 0.0):
 			continue
-		if p[8] != 3 and shape.reserved(d, 14.0 if p[7] >= 2.0 else 5.0):
+		if p[8] != 3 and shape.reserved(d, 14.0 if p[7] >= 2.0 else 5.0) or p[7] > 0.0 and shape.in_lane(d, 1.5 + p[7]):
 			continue
 		if not shape.river.is_empty() and shape.river_nearest(d).x < gap:
 			continue
@@ -169,7 +169,7 @@ func _place_crags() -> void:
 		var flat := n.dot(d)
 		if flat > c.get("slope", 0.86) - 0.08 or d.distance_to(_planet.spawn_dir) * _planet.radius < 20.0:
 			continue
-		if shape.reserved(d, 10.0) or _planet.near_shop(d, 7.0):
+		if shape.reserved(d, 10.0) or shape.in_lane(d, 8.0) or _planet.near_shop(d, 7.0):
 			continue
 		if not shape.river.is_empty() and shape.river_nearest(d).x < 11.0:
 			continue

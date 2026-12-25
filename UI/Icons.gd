@@ -60,6 +60,9 @@ const LINES := {
 	"hat": "!M3 18.5 C3 17 4 16.3 5.5 16.3 C6 9 9.5 4.5 14.5 5 C18 5.4 20.5 8.5 20.8 12 L18.6 12.2 C18.3 11 17.7 10.2 16.8 9.8 C17.4 12 17.7 14 17.8 16.3 C19.3 16.3 20.3 17 20.3 18.5 C20.3 20 19.3 20.7 17.8 20.7 L5.5 20.7 C4 20.7 3 20 3 18.5 Z",
 	"lamp": "M9 5.5 C9 3.5 10.3 2.8 12 2.8 C13.7 2.8 15 3.5 15 5.5 M7 6 L17 6 M8 6 C6.4 9 6.4 15 8 18 L16 18 C17.6 15 17.6 9 16 6 M7 18 L17 18 L17 20.8 L7 20.8 Z M12 14.8 C10.3 13 10.8 11.5 12 9.5 C13.2 11.5 13.7 13 12 14.8 Z",
 	"ship": "!M12 2.5 C15 6 16 9 16 13 L20.5 17.5 L20.5 20 L14.5 18.3 L13.5 21 L10.5 21 L9.5 18.3 L3.5 20 L3.5 17.5 L8 13 C8 9 9 6 12 2.5 Z",
+	"tent": "M3 20 L12 4.5 L21 20 Z M12 11 L8.5 20 M12 11 L15.5 20",
+	"parcel": "!M4 8 L12 4 L20 8 L20 17 L12 21 L4 17 Z",
+	"village": "M3 20.5 L3 12 L8.5 7.5 L14 12 L14 20.5 Z M14 20.5 L21 20.5 L21 9 L16.5 4.5 L11.5 9.5 M7 20.5 L7 15.5 L10 15.5 L10 20.5",
 	"lock": "M6 11 L18 11 L18 20 L6 20 Z M8.5 11 L8.5 7.5 C8.5 5.3 10 4 12 4 C14 4 15.5 5.3 15.5 7.5 L15.5 11 M12 14.5 L12 16.5",
 	"up": "M12 20 L12 4.5 M6.5 10 L12 4.5 L17.5 10",
 	"far": "M3 19 C6 5 17 4 20.5 16.5 M20.8 10.5 L20.5 16.8 L14.8 15",
@@ -91,6 +94,18 @@ static func line(name: String, color := "ffffff", size := 24) -> Texture2D:
 ## Logo gemi: viên ngọc lục bảo có vành đai vàng như một hành tinh nhỏ.
 static func gemi() -> Texture2D:
 	return _svg("gemi", GEMI, 2.0)
+
+
+## Bình thuốc đầy nước màu, trên thân có hình cho biết công dụng.
+static func flask(sign: String, color: String) -> Texture2D:
+	var low := Color(color).darkened(0.45).to_html(false)
+	return _svg("flask|%s|%s" % [sign, color], """<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' width='64' height='64'>
+<defs><linearGradient id='w' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#%s'/><stop offset='1' stop-color='#%s'/></linearGradient></defs>
+<path d='M25 12 L39 12 L39 23 C50 27 55 35 55 43 C55 54 46 60 32 60 C18 60 9 54 9 43 C9 35 14 27 25 23 Z' fill='#e8f4ff' fill-opacity='0.35' stroke='#f4faff' stroke-width='3'/>
+<path d='M13 38 C20 34 26 42 34 38 C41 35 46 37 51 39 C53 50 45 56.5 32 56.5 C19 56.5 11 50 13 38 Z' fill='url(#w)'/>
+<path d='M24 4 L40 4 L40 13 L24 13 Z' fill='#b07a48' stroke='#7a4f2a' stroke-width='2'/>
+<g transform='translate(20.5 33) scale(0.96)'><path d='%s' fill='#ffffff'/></g>
+<path d='M17 33 C15 36 14.5 39 15 43' fill='none' stroke='#ffffff' stroke-width='3' stroke-linecap='round' opacity='0.8'/></svg>""" % [color, low, String(LINES[sign]).trim_prefix("!")], 2.0)
 
 
 ## Huy hiệu của một hành tinh; chưa có thì xám và mờ.

@@ -8,6 +8,8 @@ var minimap := MiniMap.new()
 var thermo := ThermoBar.new()
 var gravity := GravityBar.new()
 var vitals := VitalsBar.new()
+var hotbar := Hotbar.new()
+var threat := ThreatSign.new()
 var _black := ColorRect.new()  ## tối đen khi gục
 var _scope := ColorRect.new()
 var _help_time := 14.0
@@ -29,9 +31,13 @@ func setup(game: SolarSystem) -> void:
 	gravity.setup(game)
 	add_child(vitals)
 	vitals.setup(game)
+	add_child(hotbar)
+	hotbar.setup(game)
 	var zone_bar := ZoneBar.new()
 	add_child(zone_bar)
 	zone_bar.setup(game)
+	add_child(threat)
+	threat.setup(zone_bar)
 	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_black)
@@ -46,6 +52,7 @@ func setup(game: SolarSystem) -> void:
 	_scope.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_scope)
 	move_child(_scope, 1)
+	UiKit.deaf(self)
 
 
 func hide_help() -> void:
@@ -68,13 +75,14 @@ func _process(delta: float) -> void:
 	if _player == null:
 		return
 	var planet := _player.planet
-	_scope.visible = _player.zoom > 0.02 and not _player.front
+	_scope.visible = _player.zoom > 0.02 and (_player.boxed or not _player.front)
 	if _scope.visible:
 		var view := get_viewport().get_visible_rect().size
 		_scope.material.set_shader_parameter("amount", _player.zoom)
 		_scope.material.set_shader_parameter("aspect", view.x / view.y)
-	_black.color = Color(0.01, 0.01, 0.02, _player.vitals.black)
-	_black.visible = _player.vitals.black > 0.0
+	var black := maxf(_player.vitals.black, smoothstep(0.0, 1.0, _player.perch.dark) * 0.86)
+	_black.color = Color(0.01, 0.01, 0.02, black)
+	_black.visible = black > 0.0
 	_help_time -= delta
 	var show_help := _help_pinned or _help_time > 0.0
 	_help.modulate.a = move_toward(_help.modulate.a, 1.0 if show_help else 0.0, delta * 2.5)

@@ -64,6 +64,9 @@ func shoot() -> void:
 	if _busy or _game.clips.on or _game.vitals.dead:
 		return
 	_busy = true
+	var about := _game.errands.judge(get_viewport().get_camera_3d())
+	if about != "":
+		_game.player.say(about)
 	# Giấu mọi lớp chữ và bảng trong đúng một khung hình; giữ lại lớp kính vì đó là thứ mắt mèo thấy.
 	var hid: Array[Node] = []
 	for one: Node in _game.find_children("*", "CanvasLayer", true, false):

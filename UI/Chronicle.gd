@@ -59,7 +59,7 @@ func _look() -> void:
 		for page in Tales.PAGES:
 			if Tales.has(page.id) and "trang_" + page.id not in Progress.feats:
 				Progress.feats.append("trang_" + page.id)
-				_queue.append({icon = "book", head = "MỘT TRANG GIẤY RƠI RA TỪ LỚP LÓT GĂNG", name = page.title, text = "Bấm J, mở mục Nhật ký để đọc", color = "c9e4ff"})
+				_queue.append({icon = "book", head = "MỘT TRANG GIẤY RƠI RA TỪ LỚP LÓT GĂNG" if page.id != "kho" else "MẢNH GIẤY DÂN LÀNG GIỮ HỘ", name = page.title, text = "Bấm J, mở mục Nhật ký để đọc", color = "c9e4ff"})
 	_pages = now
 
 

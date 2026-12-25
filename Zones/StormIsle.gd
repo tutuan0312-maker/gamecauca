@@ -87,7 +87,7 @@ func tick(delta: float) -> void:
 	pads.tick(delta, p, ease_time(), dangerous())
 	bombard(delta, 4.6, 2.7, 1 + Rules.crowd())
 	_blow(delta)
-	if inside and not opened and high(p.global_position) < -6.0:
+	if showing() and high(p.global_position) < -6.0:
 		dunk(12.0, "rơi khỏi đảo mây bão", "Rơi xuyên mây rồi! Quay lại chỗ an toàn")
 
 

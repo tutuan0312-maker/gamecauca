@@ -6,6 +6,14 @@ CÁCH CHƠI
 2. Bấm đúp FishingAngler.exe. Không cần cài đặt, không cần mạng.
 3. Tạo thế giới mới, trong game có hướng dẫn từng bước.
 
+PHÍM CHÍNH
+WASD đi, chuột nhìn, Space nhảy và bay. Giữ chuột trái rồi thả để quăng câu.
+F lên tàu, vào cửa hàng, mở rương. 1-9 chọn ô đồ và uống thuốc. ~ uống lại thuốc vừa dùng.
+E khảm ngọc, Q đánh dấu bản đồ, G gọi tàu, M bản đồ, J sổ tay, Esc tạm dừng.
+Dấu ba vết vuốt ở giữa phía trên màn hình đổi sang đỏ là có con vật sắp đánh: chạy, bay lên hoặc uống thuốc che giấu.
+Mỗi hành tinh có một ngôi làng: tới gần dân làng rồi bấm F để nói chuyện và nhận việc.
+Cửa, thang, giường, ghế, chuông trong làng cũng bấm F là dùng được.
+
 NẾU WINDOWS HIỆN BẢNG "Windows protected your PC"
 Game chưa có chữ ký số nên Windows chưa biết người làm là ai.
 Nếu bạn nhận file này trực tiếp từ người gửi mà bạn tin: bấm "More info" (Thông tin thêm), rồi "Run anyway" (Vẫn chạy).

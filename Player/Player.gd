@@ -12,6 +12,7 @@ const VIEW_FOV := 68.0
 const JUMP_EARLY := 0.15 ## khu cấm bay: bấm nhảy sớm chừng này giây trước khi đáp vẫn được tính
 const JUMP_LATE := 0.1   ## hụt chân chừng này giây rồi vẫn nhảy được
 const FRONT_DISTANCE := 4.4
+const INDOORS := 2.5     ## máy quay cách bao xa khi ở trong nhà
 const PRESS := 0.3       ## lực ấn chân xuống đất khi đi, m/s
 const ZOOM_FOV := 13.0   ## góc nhìn khi soi ống nhòm (khoảng 6 lần)
 const PORTRAIT_FOV := 34.0 ## góc nhìn thứ hai thì R chỉ kéo gần khuôn mặt
@@ -42,6 +43,7 @@ var ship: Ship
 var vitals: Vitals
 var game: SolarSystem
 var chair := Chair.new()  ## ghế nghỉ cất trong nhẫn
+var perch := Perch.new(self)  ## đang ngồi ghế, nằm giường hay leo thang trong làng
 var piloting := false ## đang ngồi trong tàu
 var planet: Planet
 var altitude := 0.0   ## so với mực nước biển
@@ -57,6 +59,7 @@ var push := Vector3.ZERO   ## gió đẩy, m/s
 var stun := 0.0            ## còn bao nhiêu giây không cử động được
 var shake := 0.0           ## độ rung camera
 var no_fly := false        ## trong khu khó: đai tên lửa không bật được
+var boxed := false         ## trong mê cung và lăng mộ: chỉ nhìn được bằng mắt mèo, ra ngoài thì trở lại góc nhìn cũ
 var jet_broken := false    ## đai tên lửa chập chờn, không lên được mức 2
 
 var _jump_wish := 0.0      ## >0: vừa bấm nhảy khi chưa chạm đất, đáp xuống là nhảy ngay
@@ -183,6 +186,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_torch()
 	elif event.is_action_pressed("chair") and not event.is_echo():
 		chair.toggle()
+	elif perch.used:
+		return
 	elif piloting:
 		return  # tàu tự nhận phím
 	elif fishing.busy() or carried or stun > 0.0:
@@ -198,7 +203,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## C: góc nhìn thứ ba -> thứ nhất -> thứ hai -> thứ ba.
 func _next_view() -> void:
-	if front:
+	if boxed:
+		say("Ở trong này chỉ nhìn được bằng mắt mèo thôi")
+	elif front:
 		front = false
 	elif first_person:
 		first_person = false
@@ -211,7 +218,7 @@ func _next_view() -> void:
 
 ## Quay người về hướng đang nhìn.
 func face_ahead() -> void:
-	if not fishing.busy() and not chair.used:
+	if not fishing.busy() and not chair.used and not perch.used:
 		_facing = _forward
 
 
@@ -268,9 +275,14 @@ func _physics_process(delta: float) -> void:
 	if piloting or carried:
 		jet = 0
 		chair.leave()
+		perch.drop()
 		return
 
 	var input := Input.get_vector("move_left", "move_right", "move_back", "move_forward")
+	if perch.hold(delta, input):
+		jet = 0
+		_orient_body(1.0 - exp(-9.0 * delta))
+		return
 	if chair.stay(input):
 		input = Vector2.ZERO
 	if fishing.busy() or fishing.resting() or stun > 0.0:
@@ -332,7 +344,7 @@ func _walk(delta: float, up: Vector3, right: Vector3, input: Vector2) -> void:
 ## Không cho đi xuống nước sâu, dung nham, bùn...: đi bộ thì bị chặn ở mép và trượt dọc bờ,
 ## bay thì được giữ lơ lửng bên trên.
 func _keep_dry(up: Vector3) -> void:
-	if no_fly:
+	if no_fly or planet.on_bridge(global_position):
 		return  # khu khó tự lo chuyện rơi xuống nước
 	var here := planet.shape.liquid_depth(up)
 	if mode == Mode.FLY:
@@ -553,10 +565,13 @@ func _orient_body(weight: float) -> void:
 func _process(delta: float) -> void:
 	if planet == null:
 		return
-	var zooming := Input.is_action_pressed("zoom") and not fishing.busy() and not fishing.resting()
+	perch.animate(delta)
+	var spying := perch.used and perch.kind == "scope"
+	var zooming := spying or Input.is_action_pressed("zoom") and not fishing.busy() and not fishing.resting()
 	zoom = lerpf(zoom, float(zooming), 1.0 - exp(-11.0 * delta))
 	# Đang ở góc nhìn sau lưng mà giữ R thì mượn tạm mắt mèo để soi cho rõ.
-	var eyes := first_person or zooming and not front
+	var facing_me := front and not boxed and not spying
+	var eyes := boxed or first_person or zooming and not facing_me
 	if piloting:
 		ship.frame_camera(camera, delta)
 		RenderingServer.global_shader_parameter_set("see_through", 1.0)
@@ -573,13 +588,17 @@ func _process(delta: float) -> void:
 	var want := camera_distance + (4.0 if riding else 0.0) + (2.5 + clampf(speed / 60.0, 0.0, 1.0) * 3.0 if mode == Mode.FLY else 0.0)
 	if eyes:
 		want = 0.0
-	elif front:
+	elif planet.village and planet.village.shelter > 0.0:
+		want = lerpf(want, INDOORS, planet.village.shelter)  # trong nhà chật nên kéo máy quay lại gần
+	elif facing_me:
 		want -= camera_distance - FRONT_DISTANCE
 	# Góc nhìn thứ hai: quay ngược lại, giữ nguyên độ ngẩng lên hay cúi xuống.
-	var gaze := look if not front else -look if free else 2.0 * up * look.dot(up) - look
+	var gaze := look if not facing_me else -look if free else 2.0 * up * look.dot(up) - look
 	_cam_dist = lerpf(_cam_dist, want, 1.0 - exp((-12.0 if eyes else -4.0) * delta))
 	# Góc nhìn thứ nhất đặt camera ngang mắt, góc thứ ba nhìn qua đầu.
-	var pivot := pos + _cam_up * lerpf(1.60, 1.9, clampf(_cam_dist / 2.0, 0.0, 1.0)) - _cam_up * CatModel.SEAT * body.sit
+	var pivot := pos + _cam_up * lerpf(1.60, 1.9, clampf(_cam_dist / 2.0, 0.0, 1.0)) - _cam_up * CatModel.SEAT * maxf(body.sit, body.perch_sit)
+	if perch.laid > 0.0:
+		pivot = pivot.lerp(pos + _cam_up * 0.75 + (perch.act.get("face", Vector3.ZERO) as Vector3) * (1.35 if eyes else 0.7), body.lie)
 	_shoulder = lerpf(_shoulder, 1.7 if fishing.busy() and not eyes else 0.0, 1.0 - exp(-5.0 * delta))
 	pivot += fwd.cross(up) * _shoulder
 	body.set_seen(_cam_dist > 1.0)
@@ -595,17 +614,17 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("see_through", clampf(_cam_dist - 0.8, 0.0, 1.0))
 	var boost_fov := clampf(speed / 200.0, 0.0, 1.0) * 14.0 if mode == Mode.FLY else 0.0
 	_wide = lerpf(_wide, VIEW_FOV + boost_fov, 1.0 - exp(-3.0 * delta))
-	camera.fov = lerpf(_wide, PORTRAIT_FOV if front else ZOOM_FOV, zoom)
+	camera.fov = lerpf(_wide, PORTRAIT_FOV if facing_me else ZOOM_FOV, zoom)
 	_finish_camera(delta)
 	_torch.shine(pos + _cam_up * 1.62 + look * 0.5, look, false, delta)
 	if not _dark_told and not _torch.on and mode == Mode.WALK and not fishing.busy() and planet.is_night(pos):
 		_dark_told = true
 		say("Trời tối rồi. Bấm V, hoặc giữ G, để bật đèn pin")
 
-	var contact := (up - get_floor_normal()) * 0.42 if is_on_floor() and mode == Mode.WALK and not riding else Vector3.ZERO
+	var contact := (up - get_floor_normal()) * 0.42 if is_on_floor() and mode == Mode.WALK and not riding and not perch.used else Vector3.ZERO
 	var flat_speed := (velocity - up * velocity.dot(up)).length()
 	body.jet = jet
-	body.animate(mode, _walk_phase, clampf(flat_speed / run_speed, 0.0, 1.0), is_on_floor() and not riding, delta, contact)
+	body.animate(mode, _walk_phase, clampf(flat_speed / run_speed, 0.0, 1.0), (is_on_floor() or perch.used) and not riding, delta, contact)
 
 
 ## Điểm xa nhất quả cầu camera đi được từ a tới b mà không chạm vật cản.

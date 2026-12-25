@@ -42,6 +42,9 @@ func toggle() -> void:
 		leave()
 		return
 	var p := _player
+	if p.perch.used:
+		p.perch.leave()
+		return
 	if p.piloting or p.carried or p.stun > 0.0 or p.fishing.busy() or p.vitals and p.vitals.dead:
 		return
 	if p.no_fly or p.planet.secret.active:

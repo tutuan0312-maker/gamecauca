@@ -25,9 +25,20 @@ const BASICS := {
 	"k_khong": {slot = "hat", name = "Không đội mũ", main = "e8954a", accent = "e8954a"},
 }
 
+## Quà của các ngôi làng, có khi đã thành người nhà ở đó, xem VillageData.GIFTS.
+const GIFTS := {
+	"v_goc": {slot = "hat", name = "Vòng hoa Woolwick", main = "ff9fc0", accent = "ffd257"},
+	"v_bang": {slot = "hat", name = "Mũ lông Huddlestead", main = "7a5a44", accent = "f3ead8"},
+	"v_cat": {slot = "hat", name = "Khăn quấn Sunbarrow", main = "2f9a9a", accent = "f0c04a"},
+	"v_bun": {slot = "hat", name = "Mũ chóp Lanternstilt", main = "433a5e", accent = "7fe8d8"},
+	"v_tau": {slot = "hat", name = "Kính thợ Patchwork Station", main = "8a5a42", accent = "9fe3ff"},
+	"v_lua": {slot = "hat", name = "Mũ thợ rèn Cinderhollow", main = "4b4048", accent = "ff8a3a"},
+	"v_nuoc": {slot = "hat", name = "Mũ lá sen Reedhaven", main = "6fae5c", accent = "ffb3cc"},
+}
+
 
 static func item(id: String) -> Dictionary:
-	return PRIZES.get(id, BASICS.get(id, {}))
+	return PRIZES.get(id, BASICS.get(id, GIFTS.get(id, {})))
 
 
 static func prize_name(id: String) -> String:
@@ -35,6 +46,8 @@ static func prize_name(id: String) -> String:
 
 
 static func owned(id: String) -> bool:
+	if GIFTS.has(id):
+		return VillageData.level(VillageData.GIFTS.find_key(id)) >= VillageData.LEVELS.size() - 1
 	return BASICS.has(id) or Progress.secrets.get(id, {}).get("done", false)
 
 

@@ -180,7 +180,7 @@ func _hunt(id: String, kind: String) -> void:
 	_check("%s: lúc tắt thú dữ thì để yên" % info.name, not one._saw)
 	game.calm_beasts = false
 	var t := await _until(func() -> bool: return one.mood == Hunter.Mood.AIM, 12.0)
-	_check("%s: phát hiện rồi vận đòn (%.1f giây)" % [info.name, t], one.mood == Hunter.Mood.AIM and one.mark.visible)
+	_check("%s: phát hiện rồi vận đòn (%.1f giây)" % [info.name, t], one.mood == Hunter.Mood.AIM and game.hud.threat.level == 2)
 	var hp := Progress.hp
 	var began := Time.get_ticks_msec()
 	var frames := 0
@@ -188,10 +188,11 @@ func _hunt(id: String, kind: String) -> void:
 		frames += 1
 		await get_tree().physics_frame
 	await _until(func() -> bool: return Progress.hp < hp or one.mood == Hunter.Mood.REST, 2.0)
-	_check("%s: báo trước %.1f giây, đứng yên thì mất %.0f máu" % [info.name, frames / 60.0, hp - Progress.hp], absf(frames / 60.0 - Rules.now().warn) < 0.2 and absf(hp - Progress.hp - info.hurt) < 0.5)
+	_check("%s: báo trước %.1f giây, đứng yên thì mất %.0f máu" % [info.name, frames / 60.0, hp - Progress.hp], absf(frames / 60.0 - Rules.now().hunt) < 0.2 and absf(hp - Progress.hp - info.hurt) < 0.5)
 	await _wait(1.0)
 	_check("%s: trúng một đòn thì được tha một lúc" % info.name, fauna.grace > 0.3 or Progress.hp == 100.0 - info.hurt)
-	# Rời khỏi vòng đỏ thì né được.
+	# Rời khỏi chỗ đòn rơi thì né được.
+	one._special = false
 	fauna.grace = 0.0
 	one.dir = one.home
 	if id == "nuoc":
@@ -202,15 +203,16 @@ func _hunt(id: String, kind: String) -> void:
 		_face_off(one, minf(info.sight * 0.6, 9.0) if not info.has("hear") else 3.6)
 	await _until(func() -> bool: return one.mood == Hunter.Mood.AIM, 12.0)
 	var aimed := one.mood == Hunter.Mood.AIM
-	p.place_at(fauna.beside(one._spot.normalized(), 1.0 + p.global_position.normalized().distance_to(one.dir), info.mark + (4.5 if id == "nuoc" else 1.5)), 0.2)  # cạnh lá sen thì người trôi nhẹ về giữa lá
+	p.place_at(fauna.beside(one._spot.normalized(), 1.0 + p.global_position.normalized().distance_to(one.dir), minf(one.zone.radius, 3.0) + (4.5 if id == "nuoc" else 1.5)), 0.2)  # cạnh lá sen thì người trôi nhẹ về giữa lá
 	await _until(func() -> bool: return one.mood == Hunter.Mood.REST, 5.0)
-	_check("%s: ra khỏi vòng đỏ thì không sao" % info.name, aimed and Progress.hp == 100.0)
+	_check("%s: ra khỏi chỗ đòn rơi thì không sao" % info.name, aimed and Progress.hp == 100.0)
 	# Tàng hình thì nó bỏ cuộc.
 	Progress.items.cloak = 1
 	fauna.grace = 0.0
 	game.vitals.cloak = 0.0
-	await _tap(KEY_X)
-	_check("X: uống thuốc che giấu", game.vitals.cloak > 40.0 and Progress.item_count("cloak") == 0)
+	game.vitals.use("cloak")
+	await _wait(0.1)
+	_check("uống thuốc che giấu", game.vitals.cloak > 40.0 and Progress.item_count("cloak") == 0)
 	if id != "nuoc":
 		_face_off(one, 5.0)
 	await _wait(3.0)
@@ -218,9 +220,11 @@ func _hunt(id: String, kind: String) -> void:
 	game.vitals.cloak = 0.0
 	# Đang giằng co với cá thì được để yên.
 	p.fishing.state = Fishing.State.REEL
-	_check("%s: đang giằng co thì không bị đánh" % info.name, not fauna.prey() and not fauna.strike(info, Vector3.ZERO))
+	_check("%s: đang giằng co thì không bị đánh" % info.name, not fauna.prey() and not fauna.strike(info, Vector3.ZERO, info.moves.values()[0]))
 	p.fishing.state = Fishing.State.WAIT
-	_check("%s: đang chờ cá thì vẫn bị đánh và tuột cần" % info.name, fauna.strike(info, Vector3.ZERO) and p.fishing.state == Fishing.State.IDLE)
+	for state: int in [Fishing.State.WAIT, Fishing.State.BITE]:
+		p.fishing.state = state
+		_check("%s: đang chờ cá, cá cắn (%d) thì vẫn bị đánh và tuột cần" % [info.name, state], fauna.strike(info, Vector3.ZERO, info.moves.values()[0]) and p.fishing.state == Fishing.State.IDLE)
 	game.calm_beasts = true
 	p.stun = 0.0
 	one._turn(Hunter.Mood.ROAM)

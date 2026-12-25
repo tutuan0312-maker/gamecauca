@@ -28,15 +28,17 @@ const BOSS := 0.92  ## to từ mức này trở lên là con đầu đàn, cho t
 
 ## Cách giằng co theo số sao. digits: dùng mấy phím đầu của Q W E R. space: có thêm Space hay không.
 ## beats: một chặng nặng chừng mấy nốt bấm (lấy ngẫu nhiên trong khoảng). special: các kiểu nốt đặc biệt.
-## life: mỗi nốt tồn tại bao nhiêu giây trước khi bị tính là trượt. mash: nốt bấm liên tục cần mấy lần bấm.
+## life: mỗi nốt tồn tại bao nhiêu giây trước khi bị tính là trượt.
 ## stages: số chặng phải thắng. wild: cá bơi loạn cỡ nào.
 ## fierce: bấm trượt thì cá giật lại mạnh gấp mấy lần. Trận càng dài càng dễ gỡ, nên cá nhiều sao phải giật mạnh hơn mới khó thật.
+## Đoạn bấm Space cuối trận: drag là phải bấm mấy lần mỗi giây mới giữ được thanh đứng yên, push là mỗi lần bấm đẩy thanh lên bao nhiêu.
+## Sửa số nào cũng chạy lại _balance() trong Tests/FishingChecks.gd: người chơi trung bình phải câu được 60-80% số trận.
 const LEVELS: Array[Dictionary] = [
-	{digits = 2, space = false, beats = Vector2(9, 12), special = [], life = 1.6, mash = 0, stages = 1, wild = 1.2, fierce = 0.95},
-	{digits = 3, space = false, beats = Vector2(14, 18), special = ["hold"], life = 1.45, mash = 0, stages = 1, wild = 1.45, fierce = 1.0},
-	{digits = 4, space = false, beats = Vector2(19, 24), special = ["hold", "mash"], life = 1.35, mash = 6, stages = 1, wild = 1.7, fierce = 1.25},
-	{digits = 4, space = true, beats = Vector2(24, 29), special = ["hold", "mash"], life = 1.2, mash = 8, stages = 1, wild = 1.9, fierce = 1.5},
-	{digits = 4, space = true, beats = Vector2(17, 20), special = ["hold", "mash"], life = 1.2, mash = 8, stages = 3, wild = 2.0, fierce = 1.15},
+	{digits = 2, space = false, beats = Vector2(9, 12), special = [], life = 1.6, stages = 1, wild = 1.2, fierce = 1.15, drag = 3.8, push = 0.034},
+	{digits = 3, space = false, beats = Vector2(14, 18), special = ["hold"], life = 1.45, stages = 1, wild = 1.45, fierce = 1.05, drag = 4.0, push = 0.038},
+	{digits = 4, space = false, beats = Vector2(19, 24), special = ["hold"], life = 1.35, stages = 1, wild = 1.7, fierce = 0.95, drag = 4.25, push = 0.043},
+	{digits = 4, space = true, beats = Vector2(24, 29), special = ["hold"], life = 1.2, stages = 1, wild = 1.9, fierce = 0.8, drag = 4.45, push = 0.048},
+	{digits = 4, space = true, beats = Vector2(17, 20), special = ["hold"], life = 1.2, stages = 3, wild = 2.0, fierce = 0.36, drag = 4.75, push = 0.055},
 ]
 
 ## zone = "pool": loài này một mình chiếm vùng câu riêng của hành tinh (PLANETS.pool).

@@ -25,7 +25,9 @@ func _ready() -> void:
 	_check("bấm G lần nữa: cất tàu", game.ship.state == Ship.State.STOWED)
 
 	_key(KEY_G, true)
-	await _wait(0.4)
+	await _wait(0.3)
+	_check("giữ chưa đủ 0,4 giây thì vòng chưa mở", not wheel.open)
+	await _wait(0.2)
 	_check("giữ G: vòng chọn hiện ra", wheel.open and wheel._face.visible)
 	_key(KEY_G, false)
 	await _wait(0.3)
@@ -39,8 +41,20 @@ func _ready() -> void:
 	await _choose("torch")
 	Progress.hp = 40.0
 	Progress.items.health = 2
-	await _choose("health")
-	_check("chọn bình máu: máu tăng, bớt một bình", Progress.hp > 41.0 and Progress.item_count("health") == 1)
+	_check("vòng G còn sáu ô, không còn thuốc", RingWheel.ITEMS.size() == 6 and not RingWheel.ITEMS.any(func(i: Array) -> bool: return Rules.ITEMS.has(i[0])))
+	await _choose("health", KEY_QUOTELEFT)
+	_check("giữ ~ chọn bình máu: máu tăng, bớt một bình", Progress.hp > 41.0 and Progress.item_count("health") == 1)
+	Progress.items.cloak = 2
+	await _choose("cloak", KEY_QUOTELEFT)
+	game.vitals.cloak = 0.0
+	await _tap(KEY_QUOTELEFT)
+	await _wait(0.1)
+	_check("bấm nhanh ~: uống lại loại vừa dùng", game.vitals.cloak > 40.0 and Progress.item_count("cloak") == 0 and Progress.item_count("health") == 1)
+	game.vitals.cloak = 0.0
+	Progress.hp = 40.0
+	for key: Key in [KEY_Q, KEY_E, KEY_X]:
+		await _tap(key)
+	_check("Q, E, X không còn uống thuốc", Progress.hp < 41.0 and game.vitals.cloak == 0.0 and Progress.item_count("health") == 1)
 	var menu := game.get_node("PauseMenu")
 	for page: String in ["bag", "journal"]:
 		await _choose(page)
@@ -88,7 +102,7 @@ func _ready() -> void:
 	await _tap(KEY_Z)
 	await _wait(0.1)
 	_check("trên không thì không ngồi được", not chair.used)
-	p.put(game.planet.zone.lamps[0].at * 1.001)
+	await _into_zone(game.planet.zone, game.planet.zone.lamps[0].at * 1.001)
 	await _wait(0.8)
 	p.stun = 0.0
 	await _tap(KEY_Z)
@@ -117,15 +131,16 @@ func _ready() -> void:
 	game.quit_game(failed)
 
 
-## Giữ G, rê chuột về phía món `id` rồi thả.
-func _choose(id: String) -> void:
-	_key(KEY_G, true)
-	await _wait(0.35)
-	for i in RingWheel.ITEMS.size():
-		if RingWheel.ITEMS[i][0] == id:
+## Giữ G (hoặc ~), rê chuột về phía món `id` rồi thả.
+func _choose(id: String, key := KEY_G) -> void:
+	var list: Array = RingWheel.ITEMS if key == KEY_G else RingWheel.FLASKS
+	_key(key, true)
+	await _wait(0.5)
+	for i in list.size():
+		if list[i][0] == id:
 			var move := InputEventMouseMotion.new()
-			move.relative = Vector2.UP.rotated(TAU * i / RingWheel.ITEMS.size()) * 80.0
+			move.relative = Vector2.UP.rotated(TAU * i / list.size()) * 90.0
 			Input.parse_input_event(move)
 	await _wait(0.1)
-	_key(KEY_G, false)
+	_key(key, false)
 	await _wait(0.15)

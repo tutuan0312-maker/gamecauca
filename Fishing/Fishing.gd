@@ -1,9 +1,10 @@
 class_name Fishing
 extends Node3D
-## Câu cá: giữ F lấy đà -> thả để quăng -> chờ cá cắn -> giằng co.
+## Câu cá: giữ chuột trái lấy đà -> thả để quăng -> chờ cá cắn -> giằng co.
 ## Giằng co là một thanh kéo co (`pull`): bấm đúng thì nghiêng về mình, bấm trượt thì nghiêng về cá.
-## Kéo đầy thanh là bắt được, cạn thanh là cá sổng; hết bài nhạc thì bên nào hơn bên đó thắng.
-## Có ba kiểu nốt: bấm, giữ và bấm liên tục. Mỗi số sao dùng bộ phím và kiểu nốt riêng, xem FishCatalog.LEVELS.
+## Có hai kiểu nốt: bấm và giữ. Mỗi số sao dùng bộ phím và kiểu nốt riêng, xem FishCatalog.LEVELS.
+## Hết nhạc của chặng cuối là tới đoạn kéo lên bờ (`haul`): thanh tụt dần, bấm Space liên tục đẩy qua vạch đích thì bắt được.
+## Chặng trước đó và trận đặc biệt thì đầy thanh hay hết nhạc mà hơn nửa thanh là thắng. Cạn thanh lúc nào cũng là cá sổng.
 
 const SPACE := 0  ## phím Space; 1 tới 4 là Q W E R
 const NAMES: Array[String] = ["SPACE", "Q", "W", "E", "R"]
@@ -18,10 +19,17 @@ const RHYTHMS := [
 const IN_TIME := 0.12    ## bấm lệch phách không quá chừng này giây là đúng nhịp
 const START := 0.4        ## thanh kéo co lúc mới vào trận
 const SNATCH := 0.12      ## giật cần đúng lúc cá cắn thì được lợi thêm chừng này
-const WEIGHT := {"tap": 1.0, "hold": 2.0, "mash": 2.0}  ## một nốt giữ hay bấm liên tục đáng giá bằng mấy nốt bấm
+const WEIGHT := {"tap": 1.0, "hold": 2.0}  ## một nốt giữ đáng giá bằng mấy nốt bấm
 const HOLD_BEATS := 2.0
-const MASH_BEATS := 3.0
-const GAP := 0.8          ## xong trận bao lâu mới nhận phím đi và phím nhảy
+const CENTER := Vector2(0.5, 0.43)  ## chỗ của nốt giữ và nút Space lớn trên màn hình
+const TOP := 0.66         ## chặng cuối: còn nhạc thì thanh chỉ lên được tới đây
+const LINE := 0.92        ## vạch đích của đoạn kéo lên bờ
+const BREATH := 0.5       ## mới vào đoạn cuối, thanh chưa tụt trong chừng này giây
+const TIRE := 0.04        ## càng kéo lâu thanh càng tụt nhanh: thêm chừng này phần mỗi giây
+const CALM := 2.5         ## giằng co xong, thú dữ còn để yên chừng này giây
+const SURE := 4.0         ## cá chắc chắn câu được thì sau chừng này giây tự lên bờ
+const TOUCH := 0.18       ## đang khoe cá mà bấm rồi thả ngay thì chỉ cất cá, không quăng
+const GAP := 1.0          ## xong trận bao lâu mới nhận phím đi và phím nhảy
 
 enum State { IDLE, CHARGE, CAST, WAIT, BITE, REEL, SHOW }
 
@@ -29,6 +37,7 @@ signal message(text: String)
 signal judged(note: Dictionary, ok: bool)
 signal deeper(stage: int, all: int)  ## thắng một chặng, cá lặn sâu hơn
 signal duel_over(won: bool)  ## xong trận giằng co đặc biệt (Kraken)
+signal swapped(id: String)  ## túi đầy, vừa bỏ một ô để lấy viên ngọc mới
 signal caught(fish: Dictionary, size_cm: float, result: Dictionary)
 
 @export var min_throw := 7.0
@@ -42,10 +51,13 @@ var hits := 0
 var misses := 0
 var pull := START     ## thanh kéo co: 0 là cá thắng, 1 là mình thắng
 var stage := 1        ## chặng thứ mấy, cá 5 sao mới có nhiều chặng
+var haul := -1.0      ## đã vào đoạn kéo lên bờ bao lâu, <0 là chưa tới
+var thump := 0.0      ## vừa bấm Space trong đoạn đó, tắt dần về 0
 var snatched := false ## đã giật cần đúng lúc cá cắn
-var notes: Array[Dictionary] = []  ## các nốt đang hiện, cũ nhất ở đầu: {digit, kind, len, at, age, due, held, count, goal}; due: bấm lúc age bằng số này là đúng nhịp
+var notes: Array[Dictionary] = []  ## các nốt đang hiện, cũ nhất ở đầu: {digit, kind, len, at, age, due, held}; due: bấm lúc age bằng số này là đúng nhịp
 var fish: Dictionary = {}
 var wish := ""          ## bảng admin: loài sẽ cắn câu, bỏ trống thì ngẫu nhiên
+var spare := 0          ## vừa câu được mà túi đầy: còn bấy nhiêu viên ngọc nằm ngoài túi
 var sure := false  ## bảng admin: bấm trượt hết vẫn câu được
 var fight: Dictionary = {}  ## lượt giằng co đang diễn ra, xem FishCatalog.fight()
 var duel := 0.0         ## >0: trận đặc biệt dài chừng này giây, không tính vào sổ cá
@@ -53,6 +65,7 @@ var _spot := {}       ## chỗ câu đang dùng, xem Planet.fishing_spot()
 var rng := RandomNumberGenerator.new()
 
 var _player: Player
+var _calm := 0.0        ## thú dữ còn để yên bao lâu
 var _rest := 0.0        ## vừa giằng co xong: bấm Space thừa không làm nhân vật nhảy
 var _clock := 0.0
 var _turn := 0.0
@@ -82,6 +95,7 @@ var _line_mat := StandardMaterial3D.new()
 var _splash: CPUParticles3D
 var _trophy: MeshInstance3D
 var _still := 0.0       ## đã đứng yên bao lâu
+var _again := false     ## đang lấy đà bằng chính cú bấm vừa cất cá
 var groove := 0         ## bấm đúng nhịp liền mấy vòng
 var _astray := 0.0      ## nốt đã lệch xa tiếng nhạc bao lâu
 var _streak := 0        ## bấm đúng liền mấy vòng: nốt nhạc cao dần
@@ -113,13 +127,27 @@ func resting() -> bool:
 	return _rest > 0.0
 
 
-## Đang dở một kịch bản ẩn hay ở trong khu khó thì phím F không dùng để quăng câu.
+## Đang dở một kịch bản ẩn hay ở trong khu khó thì không quăng câu được.
 func barred() -> bool:
-	return _player.planet.secret.active or _player.planet.zone.showing()
+	return _player.planet.secret.active or _player.planet.zone.showing() or _player.perch.used
+
+
+## Thú dữ phải để yên: đang giằng co, vừa giằng co xong, trận đặc biệt, hoặc đang chọn ô để lấy viên ngọc mới.
+func sheltered() -> bool:
+	return state == State.REEL or _calm > 0.0 or duel > 0.0 or state == State.SHOW and spare > 0
+
+
+## Bị đánh trúng lúc đang câu: tuột dây, không mất ngọc.
+func interrupt(why: String) -> void:
+	if state != State.SHOW:
+		Sound.play("snap_line")
+		message.emit(why)
+	cancel()
 
 
 func cancel() -> void:
 	state = State.IDLE
+	spare = 0
 	duel = 0.0
 	fish = {}
 	notes.clear()
@@ -129,7 +157,7 @@ func cancel() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _player.planet == null or _player.piloting:
 		return
-	if event.is_action_pressed("interact") and not event.is_echo():
+	if event.is_action_pressed("fish"):
 		match state:
 			State.IDLE:
 				_begin()
@@ -138,10 +166,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				Sound.play("cast", -6.0, 0.7)
 				cancel()
 			State.SHOW:
-				if _clock > 0.6:
+				if _clock > GAP:
 					cancel()
-	elif event.is_action_released("interact") and state == State.CHARGE:
-		_throw()
+					_begin()
+					_again = state == State.CHARGE
+	elif event.is_action_released("fish") and state == State.CHARGE:
+		if _again and _clock < TOUCH:
+			cancel()
+		else:
+			_throw()
 	elif state == State.BITE and event.is_action_pressed("jump") and not event.is_echo():
 		snatch()
 	elif state == State.REEL and not event.is_echo():
@@ -188,7 +221,8 @@ func _strike_bell() -> void:
 
 
 func _begin() -> void:
-	if barred():
+	_again = false
+	if barred() or _player.vitals and (_player.vitals.safe() or _player.vitals.dead) or _player.stun > 0.0:
 		return
 	if _player.mode != Player.Mode.WALK or not _player.is_on_floor():
 		message.emit("Hãy đáp xuống trước khi câu")
@@ -218,6 +252,7 @@ func _throw() -> void:
 	state = State.CAST
 	_clock = 0.0
 	Sound.play("cast")
+	_player.planet.fauna.noise = 1.0  # cá sấu nghe thấy
 
 
 ## Cá vừa cắn mà giật cần ngay thì vào trận có lợi thế.
@@ -236,6 +271,7 @@ func _hook() -> void:
 	hits = 0
 	misses = 0
 	stage = 1
+	haul = -1.0
 	_streak = 0
 	groove = 0
 	pull = START + SNATCH * float(snatched)
@@ -262,7 +298,7 @@ func _compose(bar: int) -> void:
 	_load = 0.0
 	var first := bar
 	var kinds: Array = RHYTHMS[mini(fish.level, 4) - 1]
-	# Nốt giữ và nốt bấm liên tục chiếm trọn một ô; chặng nào cũng có đủ các kiểu của mức đó.
+	# Nốt giữ chiếm gần trọn một ô.
 	var special: Array[String] = []
 	special.assign(fight.special)
 	special.shuffle()
@@ -274,8 +310,6 @@ func _compose(bar: int) -> void:
 		if kind == "hold":
 			_write(bar, 0.0, "hold", HOLD_BEATS)
 			_write(bar, 3.0)
-		elif kind == "mash":
-			_write(bar, 0.0, "mash", MASH_BEATS)
 		else:
 			for at: float in kinds[rng.randi() % kinds.size()] if bar > first else kinds[0]:
 				if _load < fight.beats:
@@ -293,6 +327,7 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_rest -= delta
+	_calm = CALM if state == State.REEL else _calm - delta
 	_still = 0.0 if _player.velocity.length() > 0.6 else _still + delta
 	if state == State.SHOW and _wants_go():
 		cancel()
@@ -314,7 +349,7 @@ func _process(delta: float) -> void:
 		State.REEL:
 			_reel(_follow(delta))
 		State.SHOW:
-			if _clock > 9.0:
+			if _clock > (20.0 if spare > 0 else 9.0):
 				cancel()
 	_draw_scene(delta)
 
@@ -331,6 +366,7 @@ func _fly_bobber(delta: float) -> void:
 		_bobber.global_position = _float_dir * surface
 		_burst(1.0)
 		Sound.at("bobber", _bobber.global_position)
+		_player.planet.fauna.noise = 1.0
 		state = State.WAIT
 		_clock = 0.0
 		_turn = rng.randf_range(wait_time.x, wait_time.y if Progress.glove else wait_time.x + 2.0) * (1.0 - Perks.share("bite"))
@@ -388,6 +424,9 @@ func _follow(delta: float) -> float:
 func _reel(delta: float) -> void:
 	_rest = GAP
 	_struggle(delta)
+	if haul >= 0.0:
+		_haul(delta)
+		return
 	for note in notes:
 		note.age += delta
 	if not notes.is_empty():
@@ -398,19 +437,58 @@ func _reel(delta: float) -> void:
 		return
 	while not _score.is_empty() and _clock >= _score[0].t:
 		var one: Dictionary = _score.pop_front()
-		one.merge({at = _free_place(), age = _clock - one.t, due = _beat(), held = -1.0, count = 0, goal = fight.mash})
+		one.merge({at = CENTER if one.kind == "hold" else _free_place(), age = _clock - one.t, due = _beat(), held = -1.0})
 		notes.append(one)
 		Sound.play("note_show")
 	if notes.is_empty() and _score.is_empty():
-		_finish(pull >= 0.5 or _safe())
+		if _last_stage():
+			haul = 0.0
+			thump = 0.0
+			Sound.play("charge")
+		else:
+			_finish(pull >= 0.5 or _safe())
+
+
+## Chặng cuối của một trận câu thường, sau nó là đoạn kéo lên bờ.
+func _last_stage() -> bool:
+	return duel <= 0.0 and stage >= fight.stages
+
+
+## Đoạn cuối: thanh tụt dần, bấm Space liên tục để đẩy qua vạch đích.
+func _haul(delta: float) -> void:
+	haul += delta
+	thump = move_toward(thump, 0.0, delta * 6.0)
+	pull -= slip(haul) * delta
+	if Settings.auto_mash(delta):
+		_heave()
+	if _safe():
+		pull = maxf(pull, 0.1)
+	if pull >= LINE or _safe() and haul > SURE:
+		_finish(true)
+	elif pull <= 0.0:
+		_finish(false)
+
+
+## Vào đoạn cuối được `t` giây thì mỗi giây thanh tụt bao nhiêu.
+func slip(t: float) -> float:
+	return fight.drag * fight.push * (1.0 + TIRE * (t - BREATH)) if t > BREATH else 0.0
+
+
+## Mỗi lần bấm Space trong đoạn cuối đẩy thanh lên bao nhiêu.
+func heft() -> float:
+	return fight.push * (1.0 + Perks.share("pull"))
+
+
+func _heave() -> void:
+	pull += heft()
+	thump = 1.0
+	_player.body.yank = 1.0
+	Sound.play("note", -4.0, lerpf(0.8, 2.2, clampf(pull, 0.0, 1.0)))
 
 
 ## Nốt sống được bao lâu kể từ lúc hiện ra.
 func _deadline(note: Dictionary) -> float:
-	match note.kind:
-		"mash": return note.due + note.len
-		"hold": return INF if note.held >= 0.0 else fight.life
-	return fight.life
+	return INF if note.held >= 0.0 else fight.life
 
 
 ## Đang giữ phím thì vòng đầy dần, đủ lâu là xong, không cần canh lúc thả.
@@ -498,17 +576,12 @@ func _fish_point(swim: Vector2, leap: float) -> Vector3:
 
 ## Người chơi bấm một phím. Phải khớp với nốt xuất hiện trước nhất.
 func press(digit: int) -> void:
+	if state == State.REEL and haul >= 0.0 and digit == SPACE:
+		_heave()
 	if state != State.REEL or notes.is_empty():
 		return
 	var note := notes[0]
-	if note.kind == "mash":
-		if note.digit == digit:
-			note.count += 1
-			_player.body.yank = 1.0
-			Sound.play("note", -5.0, SCALE[note.count % SCALE.size()])
-			if note.count >= note.goal:
-				_judge(true)
-	elif note.kind == "hold":
+	if note.kind == "hold":
 		if note.held >= 0.0:
 			return
 		if note.digit == digit:
@@ -531,8 +604,7 @@ func _judge(ok: bool) -> void:
 	var note: Dictionary = notes.pop_front()
 	if ok:
 		hits += 1
-		if note.kind != "mash":
-			groove = groove + 1 if absf(note.get("start", note.age) - note.due) <= IN_TIME else 0
+		groove = groove + 1 if absf(note.get("start", note.age) - note.due) <= IN_TIME else 0
 		note.groove = groove
 		pull += WEIGHT[note.kind] / _load * fight.gain * (1.0 + Perks.share("pull")) * (1.25 if groove > 0 else 1.0)
 		Sound.play("note", 2.0 if groove > 0 else -2.0, SCALE[_streak if _streak < SCALE.size() else 4 + _streak % 4])
@@ -550,6 +622,8 @@ func _judge(ok: bool) -> void:
 	judged.emit(note, ok)
 	if _safe():
 		pull = maxf(pull, 0.1)
+	if _last_stage():
+		pull = minf(pull, TOP)
 	if pull >= 1.0 or pull <= 0.0:
 		_finish(pull >= 1.0)
 
@@ -559,7 +633,8 @@ func _free_place() -> Vector2:
 	var at := Vector2(0.5, 0.4)
 	for tries in 20:
 		at = Vector2(rng.randf_range(0.27, 0.73), rng.randf_range(0.20, 0.66))
-		var free := true
+		# Giữa màn hình để dành cho nốt giữ.
+		var free: bool = fight.special.is_empty() or ((at - CENTER) * Vector2(1.78, 1.0)).length() > 0.27
 		for note in notes:
 			free = free and ((note.at - at) * Vector2(1.78, 1.0)).length() > 0.23
 		if free:
@@ -583,7 +658,28 @@ func _land() -> void:
 	_trophy = FishModel.create(fish)
 	_trophy.scale = Vector3.ONE * lerpf(0.7, 1.35 if fish.get("big", 0.0) == 0.0 else 2.3, clampf(size / fish.size.y if fish.has("big") else size / 110.0, 0.0, 1.0))
 	add_child(_trophy)
-	caught.emit(fish, size, Progress.find_glove() if fish.id == FishCatalog.GLOVE.id else Progress.add_catch(fish, size))
+	var result := Progress.find_glove() if fish.id == FishCatalog.GLOVE.id else Progress.add_catch(fish, size)
+	spare = result.get("left", 0)
+	caught.emit(fish, size, result)
+
+
+## Túi đầy: bỏ hẳn ô thứ `i` để lấy viên ngọc đang nằm ngoài. Trả về câu báo lỗi, "" là xong.
+func swap(i: int) -> String:
+	if state != State.SHOW or spare == 0 or _clock < GAP:
+		return "Chờ một chút"
+	var id: String = Progress.slots()[i].get("id", "")
+	if id == FishCatalog.LAST.id:
+		return "Ngọc Thế Giới chỉ có một, không bỏ được"
+	if id == VillageData.PARCEL:
+		return "Gói hàng có người đang đợi, chọn ô khác"
+	if id == fish.id:
+		return "Ô này cũng là %s, chọn ô khác" % fish.gem.name
+	Progress.throw_slot(i)
+	spare = Progress.add(fish.id, spare)
+	Progress.save_game()
+	Progress.changed.emit()
+	swapped.emit(id)
+	return ""
 
 
 func _end_duel(won: bool) -> void:
@@ -743,7 +839,7 @@ func _pose_player(delta: float) -> void:
 func _draw_scene(delta: float) -> void:
 	var planet := _player.planet
 	# Đang giơ cá bằng hai tay hay đang đi thì cất cần, đứng yên bên hồ mới cầm ra.
-	_rod.visible = state != State.SHOW and (busy() or _still > 0.35 and planet.at_spot(_player.global_position))
+	_rod.visible = state != State.SHOW and (busy() or _still > 0.35 and not _player.perch.used and planet.at_spot(_player.global_position))
 	var tilt := -0.75
 	match state:
 		State.CHARGE: tilt = lerpf(-0.4, 0.75, power)

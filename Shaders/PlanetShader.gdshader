@@ -13,6 +13,8 @@ uniform float gloss = 0.0;
 uniform float ghost = 0.0;       // tàng hình: bỏ bớt từng ấy phần điểm ảnh
 uniform vec3 glow_color : source_color = vec3(0.0);
 uniform float glow_energy = 0.0;
+uniform float lit = 1.0;         // 0: đèn trong nhà đã tắt
+uniform float lamp = 1.0;        // ban ngày các mặt tự phát sáng còn sáng bao nhiêu: đèn trong làng thì mờ đi
 // Vân đá: 0 = không có, 1 = chỉ ở mặt dốc (địa hình), 2 = cả vật thể là đá.
 uniform float rocky = 0.0;
 uniform float rock_from = 0.86;   // mặt nghiêng hơn mức này mới thành đá
@@ -115,7 +117,7 @@ void fragment() {
 	}
 	ALBEDO = paint;
 	IRRADIANCE = vec4(ambient_at(wp, wn), 1.0);
-	EMISSION = fire + COLOR.rgb * (1.0 - COLOR.a) * 3.4 + glow_color * glow_energy;
+	EMISSION = fire + COLOR.rgb * (1.0 - COLOR.a) * 3.4 * lit * mix(1.0, lamp, day_at(wp)) + glow_color * glow_energy;
 }
 
 void light() {

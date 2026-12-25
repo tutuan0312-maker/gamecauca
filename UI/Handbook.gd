@@ -6,23 +6,24 @@ const HIGH := 590.0
 
 ## Xếp từ dễ tới khó. danger: 1-7. stay: vòng cấp mấy thì ở được cả ngày đêm, 0 là chưa cấp nào đủ.
 const PLANETS: Array[Dictionary] = [
-	{id = "goc", danger = 1, stay = 1, sky = "Mưa phùn, mưa giông có sét", tip = "Cỏ mềm, không có thú dữ. Cửa hàng và tủ đồ đều ở đây. Chỗ câu là các đảo mây."},
-	{id = "cat", danger = 2, stay = 3, sky = "Bão cát, lốc xoáy, sâu cát trồi lên", tip = "Trưa nóng tới 60 °C. Chạy lâu là gọi sâu cát. Có cọc gọi Old Grumble để cưỡi."},
-	{id = "nuoc", danger = 3, stay = 1, sky = "Mưa giông, sóng lớn, The Rumble lúc nào cũng có sét", tip = "Chỉ đứng được trên mai rùa và lá sen. Dưới nước có cá mập. Đi tới mép lá là tự bước sang lá bên cạnh."},
-	{id = "bun", danger = 4, stay = 1, sky = "Mưa axit, sương mù đặc", tip = "Cá sấu nằm im giữa bùn, nghe tiếng chân là lao tới. Trong rừng có ổ của Granny Silk."},
-	{id = "bang", danger = 5, stay = 4, sky = "Bão tuyết, tuyết rơi, tuyết lở", tip = "Đêm lạnh dưới -50 °C. Gấu trắng nhìn rất xa. Có cọc gọi Big Shiver để trượt tuyết."},
-	{id = "tau", danger = 6, stay = 4, sky = "Bão điện từ làm đai tên lửa chập chờn", tip = "Sức hút yếu, nhảy một cái là đi rất xa. Robot gác bắn tia từ xa, nấp sau vách tàu là an toàn."},
-	{id = "lua", danger = 7, stay = 0, sky = "Núi lửa phun, bão lửa", tip = "Vòng cấp 5 vẫn chưa đủ lúc trưa. Mang thuốc điều nhiệt, khảm thêm ngọc chịu nóng, hoặc đi ban đêm."},
+	{id = "goc", danger = 1, stay = 1, sky = "Mưa phùn, mưa giông có sét", tip = "Cỏ mềm, không có thú dữ. Cửa hàng, tủ đồ và làng Woolwick của đàn cừu đều ở đây. Chỗ câu là các đảo mây."},
+	{id = "cat", danger = 2, stay = 3, sky = "Bão cát, lốc xoáy, sâu cát trồi lên", tip = "Trưa nóng tới 60 °C. Chạy lâu là gọi sâu cát. Có cọc gọi Old Grumble để cưỡi. Trong làng Sunbarrow có bóng râm và nước."},
+	{id = "nuoc", danger = 3, stay = 1, sky = "Mưa giông, sóng lớn, The Rumble lúc nào cũng có sét", tip = "Chỉ đứng được trên mai rùa và lá sen. Dưới nước có cá mập. Đi tới mép lá là tự bước sang lá bên cạnh. Làng bè Reedhaven là chỗ yên nhất."},
+	{id = "bun", danger = 4, stay = 1, sky = "Mưa axit, sương mù đặc", tip = "Cá sấu nằm im giữa bùn, nghe tiếng chân là lao tới. Trong rừng có ổ của Granny Silk. Làng Lanternstilt sáng đèn trên đầm."},
+	{id = "bang", danger = 5, stay = 4, sky = "Bão tuyết, tuyết rơi, tuyết lở", tip = "Đêm lạnh dưới -50 °C. Gấu trắng nhìn rất xa. Có cọc gọi Big Shiver, và làng Huddlestead để vào sưởi."},
+	{id = "tau", danger = 6, stay = 4, sky = "Bão điện từ làm đai tên lửa chập chờn", tip = "Sức hút yếu, nhảy một cái là đi rất xa. Robot gác bắn tia từ xa, nấp sau vách tàu là an toàn. Patchwork Station vẫn sáng đèn và có lò sưởi."},
+	{id = "lua", danger = 7, stay = 0, sky = "Núi lửa phun, bão lửa", tip = "Vòng cấp 5 vẫn chưa đủ lúc trưa. Mang thuốc điều nhiệt, khảm thêm ngọc chịu nóng, hoặc đi ban đêm. Nhà đá ở Cinderhollow thì mát."},
 ]
 
 const SURVIVAL: Array = [
-	["heart", "ff6b6b", "Máu", "Tối đa 100, khảm ngọc của Mudgrave thì thêm tới 20. Máu không tự hồi, uống bình máu (Q) được 50. Hết máu thì tỉnh lại ở Verdant, đồ rơi ở chỗ ngã, quay lại nhặt được."],
+	["heart", "ff6b6b", "Máu", "Tối đa 100, khảm ngọc của Mudgrave thì thêm tới 20. Máu không tự hồi, uống bình máu được 50. Hết máu thì tỉnh lại ở Verdant. Nếu chọn rơi đồ thì ngọc và nửa số gemi rơi lại, ba phần mười mất hẳn, phần còn lại nằm ở chỗ ngã chờ bạn quay lại nhặt."],
 	["up", "5cc8ff", "Năng lượng đai", "Bay lên thì tốn, đứng dưới đất thì tự đầy. Sức hút càng yếu càng đỡ tốn. Hết năng lượng vẫn rơi chậm được."],
 	["ring", "ffb648", "Thân nhiệt", "Bình thường là 38 °C. Trời nóng hoặc lạnh làm nó trôi dần. Trên 40 °C hoặc dưới 35 °C là mất máu, càng lệch càng nhanh. Vào tàu thì hồi lại."],
 	["gear", "ffd98a", "Vòng điều nhiệt", "Chặn một phần nóng và lạnh, hai chiều như nhau: 15, 30, 45, 60, 75% theo cấp. Khảm ngọc cũng không quá 80%, nên chỗ khắc nghiệt nhất vẫn phải cẩn thận."],
-	["drop", "5cc8ff", "Thuốc điều nhiệt (E)", "Đưa thân nhiệt về 38 °C ngay và giữ nguyên trong 45 giây. Uống trước khi vào chỗ nóng là hợp nhất."],
-	["ghost", "b89cff", "Thuốc che giấu (X)", "Thú dữ không thấy bạn trong 45 giây. Đang bị đuổi mà uống thì chúng mất dấu ngay."],
-	["gem", "7fe8c4", "Khảm ngọc", "Mở túi (Tab), bấm một ô ngọc để khảm vào vòng. Có một ổ, đủ 2 và 5 huy hiệu thì thêm ổ. Ngọc hiếm thì mạnh hơn và tốn ít viên hơn. Tháo ra được trả lại đủ."],
+	["drop", "5cc8ff", "Thuốc điều nhiệt", "Đưa thân nhiệt về 38 °C ngay và giữ nguyên trong 45 giây. Uống trước khi vào chỗ nóng là hợp nhất."],
+	["ghost", "b89cff", "Thuốc che giấu", "Thú dữ không thấy bạn trong 45 giây. Đang bị đuổi mà uống thì chúng mất dấu ngay."],
+	["gem", "7fe8c4", "Khảm ngọc", "Chọn viên ngọc trên thanh đồ rồi bấm E để khảm vào vòng, bấm E lần nữa để tháo. Có một ổ, đủ 2 và 5 huy hiệu thì thêm ổ. Ngọc hiếm thì mạnh hơn và tốn ít viên hơn. Tháo ra được trả lại đủ."],
+	["bag", "ffc84a", "Chín ô mang theo", "Mỗi ô chứa 10 viên ngọc hoặc 5 bình thuốc cùng loại, gemi không chiếm ô. Đồ dư cất vào rương cạnh cửa hàng ở Verdant, trong đó không bao giờ rơi."],
 	["best", "ffd257", "Con đầu đàn", "Con cá to gần mức lớn nhất của loài cho hai viên ngọc. Số sao cho biết độ khó: càng nhiều sao thì bấm trượt càng bị giật mạnh. Chỉ Lastlight có năm sao."],
 ]
 
@@ -33,13 +34,13 @@ const ANIMALS: Array = [
 	["Quạ", "bun", 0, "Nhát lắm. Ngồi ghế nghỉ (Z) một lúc chúng mới lại gần, bấm F cho ăn."],
 	["Cá voi", "nuoc", 0, "Bơi quanh ba con rùa. Không câu được đâu."],
 	["Granny Silk", "bun", 1, "Nhện khổng lồ, tai thính, tính hiền. Gỡ kén lúc bà ấy không nghe."],
-	["Bọ cạp", "cat", 2, "Chạy nhanh, chích xong còn ngấm độc bốn giây."],
-	["Thằn lằn magma", "lua", 2, "Khạc lửa từ xa. Nấp sau đá hoặc chạy ngang."],
-	["Robot gác", "tau", 2, "Bắn tia thẳng. Có vật chắn là nó mất dấu."],
-	["Cá mập", "nuoc", 3, "Chỉ ở dưới nước, nhưng nhảy lên đớp được người đứng sát mép."],
-	["Gấu trắng", "bang", 3, "Đánh đau nhất và nhìn xa. Thấy nó đứng dậy thì bay lên."],
-	["Cá sấu", "bun", 3, "Mắt kém, tai thính. Đi bộ thì qua được, chạy là nó lao ra."],
-	["Sâu cát", "cat", 4, "Bò theo tiếng chân chạy. Đứng trên đá thì nó không tới được."],
+	["Bọ cạp", "cat", 2, "Dang càng là kẹp, ngửa đuôi là chích độc, nằm rạp là quét cả vòng."],
+	["Thằn lằn magma", "lua", 2, "Ngẩng đầu là khạc lửa. Đứng sau nó thì bị quất đuôi, để lại vệt lửa."],
+	["Robot gác", "tau", 2, "Mắt phồng to là bắn, quay mặt đi là quét ngang, hạ thấp xoay tít là giật điện."],
+	["Cá mập", "nuoc", 3, "Dựng đầu lên là sắp phóng, quẫy đuôi là húc. Có khi lượn vòng rồi mới lao."],
+	["Gấu trắng", "bang", 3, "Giơ một tay là cào, thu mình là vồ, đứng dậy là đập quanh mình."],
+	["Cá sấu", "bun", 3, "Mắt kém, tai thính. Đi bộ thì qua được, chạy là nó lao ra. Đứng sau thì bị quất đuôi."],
+	["Sâu cát", "cat", 4, "Bò theo tiếng chân chạy. Cát sôi dưới chân là nó sắp lên. Đứng trên đá thì yên."],
 ]
 const DANGERS: Array = [["Hiền", "8fe0a0"], ["Cẩn thận", "ffe08a"], ["Dữ", "ffb060"], ["Rất dữ", "ff8060"], ["Tránh xa", "ff5a5a"]]
 
@@ -208,7 +209,7 @@ static func diary() -> Control:
 			return
 		words.add_child(UiKit.label(page.title, 28, Color("5a3d1a")))
 		words.add_child(UiKit.label(page.when, 16, Color("94784a")))
-		words.add_child(_wrapped(page.text, 20, Color("3f2f1a")))
+		words.add_child(_wrapped(Tales.words(page), 20, Color("3f2f1a")))
 	var group := ButtonGroup.new()
 	var newest := {}
 	var lit: Button = null
@@ -221,7 +222,7 @@ static func diary() -> Control:
 		b.disabled = not got
 		b.pressed.connect(read.bind(page))
 		names.add_child(b)
-		if got:
+		if got and (page.id != "kho" or newest.is_empty()):
 			newest = page
 			lit = b
 	if lit:

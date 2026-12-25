@@ -39,6 +39,8 @@ func _ready() -> void:
 	for home: Node3D in [zone, game.planet.secret]:
 		var rain: WeatherFx = home._rain
 		var middle: Vector3 = home.middle()
+		if home == zone:
+			await _into_zone(zone, middle)
 		p.put(middle)
 		await _wait(0.2)
 		rain.level = 0.9
@@ -53,7 +55,7 @@ func _ready() -> void:
 
 
 func _stand() -> void:
-	p.put(zone.lamps[0].at + zone.lamps[0].at.normalized() * 0.3)
+	await _into_zone(zone, zone.lamps[0].at + zone.lamps[0].at.normalized() * 0.3)
 	await _wait(0.6)
 
 

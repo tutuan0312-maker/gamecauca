@@ -121,16 +121,20 @@ static func _debris(planet: Planet) -> void:
 
 
 ## Dải cực quang uốn lượn phía trên mây.
+## Dải cực quang thứ `band` đi qua hướng nào ở góc `a`. Việc chụp ảnh cực quang cũng dùng hàm này.
+static func aurora_dir(band: int, a: float) -> Vector3:
+	var lift := 0.35 + sin(a * 5.0 + band) * 0.07 + sin(a * 11.0) * 0.03
+	return Basis(Vector3(1, 0, 0.3).normalized(), 0.5 + band * 0.75) * Vector3(cos(a), lift, sin(a)).normalized()
+
+
 static func _aurora(planet: Planet) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for band in 3:
 		var first := band * 242
-		var tilt := Basis(Vector3(1, 0, 0.3).normalized(), 0.5 + band * 0.75)
 		for i in 121:
 			var a := TAU * i / 120.0
-			var lift := 0.35 + sin(a * 5.0 + band) * 0.07 + sin(a * 11.0) * 0.03
-			var d := tilt * Vector3(cos(a), lift, sin(a)).normalized()
+			var d := aurora_dir(band, a)
 			for s in 2:
 				st.set_uv(Vector2(i / 120.0, s))
 				st.add_vertex(d * (planet.radius + 38.0 + s * 26.0))

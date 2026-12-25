@@ -35,6 +35,7 @@ func make() -> void:
 	center = planet.shape.turtles[1].dir
 	gate = planet.shape.turtles[1].ahead
 	level = 0.0
+	_mark.quiet = true
 	var lp := LowPoly.new(81)
 	lp.grad = 0.22
 	lp.blob(Vector3(0, 8.5, 2.5), Vector3(6.6, 9.5, 7.2), "6a2f63", 0.06, 13, 9)
@@ -157,7 +158,11 @@ func _begin(i: int) -> void:
 		_tips[k] = rim(_side, 1.5, 6.0)
 	p.fishing.cancel()
 	_shake = 1.4
-	say("KRAKEN", "Kẻ dưới đáy đã lên đòi phần của nó. Né những xúc tu quật xuống vòng đỏ", 6.0)
+	say("KRAKEN", "Kẻ dưới đáy đã lên đòi phần của nó. Xúc tu nào vươn cao trên đầu bạn thì sắp quật xuống", 6.0)
+
+
+func locked() -> bool:
+	return active
 
 
 func _calm_down() -> void:
@@ -192,6 +197,8 @@ func tick(delta: float) -> void:
 				say("Nó đang siết con rùa!", "Chạy tới từng xúc tu quấn trên mai và bấm F liên tục để gỡ ra", 6.0)
 		2: _save_turtle(delta)
 		3: _tug(delta)
+	if phase in [1, 2] and inside:
+		game.hud.threat.feel(1 if _shell.is_empty() else 2)
 	_move(delta)
 
 
@@ -303,7 +310,7 @@ func _move(delta: float) -> void:
 	if active and rng.randf() < delta * 14.0:
 		var d := TerrainShape.random_dir(rng)
 		_spray.emit((at + (d - up * d.dot(up)).normalized() * 7.5).normalized() * planet.radius, up * rng.randf_range(2.0, 5.0), rng.randf_range(0.8, 1.8), 1.2)
-	# Xúc tu quật: vòng đỏ hiện thì vươn cao trên đó, hết giờ thì nện xuống.
+	# Xúc tu quật: vươn cao trên đầu người chơi, run lên rồi nện xuống, xem fall_look().
 	if _shell.is_empty():
 		var root := rim(_beside_face(angle_of(_slammed) if _slammed != Vector3.ZERO else _side + 0.8), 1.42, 4.0)
 		_reach(0, root, root + root.normalized() * (15.0 + 2.0 * sin(time * 1.7)) * _rise, delta * 2.2)
@@ -343,7 +350,13 @@ func _bend(i: int, root: Vector3, tip: Vector3) -> void:
 func fall_look(k: float, up: Vector3) -> void:
 	_slammed = _mark.center
 	var root := rim(_beside_face(angle_of(_mark.center)), 1.42, 4.0)
-	var tip := _mark.center + up * lerpf(12.0, 0.4, k * k)
+	var tip := _mark.center + up * lerpf(10.0, 0.4, k * k)
+	if k <= 0.0:
+		# Lấy đà: đầu xúc tu treo ngay trên chỗ sắp đánh, run mạnh dần và nhỏ nước xuống đó.
+		var ready: float = _shell.t / _shell.warn if not _shell.is_empty() else 0.0
+		tip += (gate * sin(time * 31.0) + gate.cross(up) * cos(time * 27.0)) * 0.7 * ready + up * 3.0 * ready
+		if rng.randf() < 0.5:
+			_spray.emit(_tips[0], -up * 7.0 + TerrainShape.random_dir(rng), 0.45, 1.1)
 	_tips[0] = _tips[0].lerp(tip, 0.12 if k <= 0.0 else 0.5)
 	_bend(0, root, _tips[0] if k < 0.9 else tip)
 

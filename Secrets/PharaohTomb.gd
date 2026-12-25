@@ -23,6 +23,8 @@ var _nodes: Array[Node3D] = []
 var _rays: Array[MeshInstance3D] = []
 var _sand: MeshInstance3D
 var _lid: Node3D
+var _sky: OmniLight3D
+var _daylight := StandardMaterial3D.new()  ## màn sáng ở cửa, chỉ thấy từ bên trong
 var _jewel: MeshInstance3D
 var _near := -1
 var _held := 0.0
@@ -36,6 +38,10 @@ func pips() -> int:
 
 func dangerous() -> bool:
 	return phase == 1 and indoors()
+
+
+func locked() -> bool:
+	return indoors()
 
 
 ## Vị trí người chơi trong khung của lăng.
@@ -112,6 +118,18 @@ func make() -> void:
 		_rays.append(mi)
 	for at: Vector3 in [Vector3(-7.5, 3.4, 0), Vector3(6.5, 3.4, 6.5), Vector3(12.0, 3.2, 0)]:
 		lamp(frame() * at, Color("ffb05a"), 1.7, 12.0)
+	# Ánh trời hắt vào cuối hành lang, đứng trong phòng mộ nhìn ra là biết cửa ở đâu.
+	_sky = lamp(frame() * Vector3(BASE - 1.0, 2.6, 0), Color.WHITE, 1.0, 9.0)
+	var pane := QuadMesh.new()
+	pane.size = Vector2(DOOR * 2.0, 5.0)
+	_daylight.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_daylight.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pane.material = _daylight
+	var glow := MeshInstance3D.new()
+	glow.mesh = pane
+	glow.transform = frame() * Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(BASE + 0.2, 2.5, 0))
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(glow)
 	# Ụ cát lấp cửa.
 	var heap := LowPoly.new(55)
 	heap.blob(Vector3(BASE + 1.4, 0.4, 0), Vector3(4.6, 6.2, 5.4), "dcb574", 0.10, 11, 7)
@@ -171,8 +189,12 @@ func tick(delta: float) -> void:
 		if phase == 0:
 			say("LĂNG PHARAOH", "Đứng cạnh gương bấm F để xoay, dẫn tia nắng tới viên ngọc trên quan tài", 7.0)
 	active = phase == 1 or phase == 0 and indoors()
-	if indoors():
+	if indoors() and not game.vitals.dead:
 		p.no_fly = true
+		p.boxed = true
+	_sky.light_color = Color("8fa6ff").lerp(Color("fff0c4"), game.sky.day)
+	_sky.light_energy = lerpf(0.7, 2.6, game.sky.day)
+	_daylight.albedo_color = Color(_sky.light_color, lerpf(0.10, 0.55, game.sky.day) * _drop)
 	for i in 3:
 		_nodes[i].get_node("Head").rotation.y = lerp_angle(_nodes[i].get_node("Head").rotation.y, -faces[i] * PI / 4.0, minf(delta * 12.0, 1.0))
 		if phase == 0 and Vector2(at.x, at.z).distance_to(MIRRORS[i]) < 2.1 and at.y < 2.0 and at.y > -1.0:

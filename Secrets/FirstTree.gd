@@ -26,6 +26,10 @@ func pips() -> int:
 	return MOTES
 
 
+func locked() -> bool:
+	return phase == 1
+
+
 func midnight() -> bool:
 	return center.dot(planet.sun_dir) < -0.45
 
@@ -128,13 +132,14 @@ func tick(delta: float) -> void:
 
 func restart() -> void:
 	phase = 0
-	Progress.gems["ca_trang"] = maxi(Progress.gem_count("ca_trang"), 1)
+	if Progress.stock("ca_trang") == 0:
+		Progress.give("ca_trang", 1)
 
 
 func _wait_gem() -> void:
 	if not by(bowl, 3.0):
 		return
-	var gems := Progress.gem_count("ca_trang")
+	var gems := Progress.stock("ca_trang")
 	if gems == 0:
 		_hint("Bát đá trống", "Lòng bát khắc hình mặt trăng khuyết. Hình như thiếu một viên ngọc")
 	elif not midnight():
@@ -164,6 +169,7 @@ func use() -> void:
 
 func _gather(delta: float) -> void:
 	left -= delta
+	p.no_fly = inside  # đuổi bằng chân, bay thì dễ quá
 	alarm = "Còn %d giây" % ceili(left)
 	for m in motes:
 		if m.got:
@@ -179,7 +185,7 @@ func _gather(delta: float) -> void:
 			lit += 1
 	if lit == MOTES:
 		phase = 2
-		Progress.gems["ca_trang"] = Progress.gem_count("ca_trang") - 1
+		Progress.take("ca_trang", 1)
 		_shake = 0.4
 		Sound.play("bloom")
 		finish()
@@ -190,7 +196,7 @@ func _gather(delta: float) -> void:
 		for m in motes:
 			m.node.visible = false
 		Sound.play("tree_off")
-		say("Giấc mơ tan mất rồi", "Viên ngọc vẫn còn trong túi. Thử lại nhé", 4.0)
+		say("Giấc mơ tan mất rồi", "Viên ngọc vẫn còn nguyên. Thử lại nhé", 4.0)
 
 
 ## Đàn cá phát sáng: nửa đàn lượn quanh tán cây, nửa đàn bơi một vòng quanh hành tinh.

@@ -53,10 +53,10 @@ func refresh() -> void:
 	_push(row, "+1000 gemi", func() -> void: Progress.gemi += 1000)
 	_push(row, "+5 mỗi vật phẩm", func() -> void:
 		for id: String in Rules.ITEMS:
-			Progress.items[id] = Progress.item_count(id) + 5)
+			Progress.give(id, 5))
 	_push(row, "+5 mỗi loại ngọc", func() -> void:
 		for f in FishCatalog.FISH:
-			Progress.gems[f.id] = Progress.gem_count(f.id) + 5)
+			Progress.give(f.id, 5))
 	_push(row, "Vòng +1 cấp", func() -> void: Progress.ring_level = Progress.ring_level % Rules.RINGS.size() + 1)
 	row = _section("Dịch chuyển tới")
 	for d in PlanetData.open():

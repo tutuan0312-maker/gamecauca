@@ -80,7 +80,7 @@ func run(delta: float, level: float, _active: bool) -> void:
 	p.slow = lerpf(1.0, _look.slow, felt)
 	if _look.has("sting") and felt > 0.3:
 		d.harm(felt * delta, _look.sting, false)  # không nấp thì mất khoảng 1 máu mỗi giây
-	p.push = side * _look.push * felt * gust
+	p.push = side * _look.push * felt * gust * (1.0 - d.haven)  # trong làng gió không đẩy ai ra khỏi cổng
 	p.shake = maxf(p.shake, _look.shake * felt * gust)
 	d.fx.set_look(Color("d9a865"), light())
 	for key: String in _look.screen:

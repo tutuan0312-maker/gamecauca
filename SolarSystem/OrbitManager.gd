@@ -13,6 +13,7 @@ var sun_dir := Vector3.UP
 var sun_position := Vector3.UP
 var home: Dictionary = PlanetData.find("goc")
 var time := 0.0
+var rush := false  ## đang ngủ: thời gian chạy nhanh như khi giữ T
 
 var _axis := Vector3.RIGHT
 var _noon := Vector3.UP
@@ -74,7 +75,7 @@ func to_world(at: Vector3) -> Vector3:
 
 
 func _process(delta: float) -> void:
-	var fast := Input.is_action_pressed("fast_time")
+	var fast := Input.is_action_pressed("fast_time") or rush
 	time += delta * (fast_multiplier if fast else 1.0)
 	var day: float = fast_day if fast else home.day * 60.0  # mỗi hành tinh một nhịp ngày đêm riêng
 	var cam := get_viewport().get_camera_3d()

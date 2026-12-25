@@ -20,6 +20,7 @@ func _ready() -> void:
 		await _basics(id)
 		await call("_" + id)
 		await _prize(id)
+		await _die_inside()
 	_check("nghe được đủ thứ tiếng (%d loại)" % Sound.heard.size(), Sound.heard.size() >= 15)
 	print("KẾT QUẢ: ", "ĐẠT" if failed == 0 else "%d lỗi" % failed)
 	game.quit_game(failed)
@@ -32,12 +33,26 @@ func _enter() -> void:
 	await _wait(0.5)
 
 
+func _drop_in(at: Vector3) -> void:
+	await _into_zone(zone, at)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _lamp(i: int) -> Vector3:
+	return zone.lamps[i].at + zone.lamps[i].at.normalized() * 0.3
+
+
 func _basics(id: String) -> void:
 	var gap := zone.center.angle_to(game.planet.spawn_dir) * game.planet.radius
 	_check("%s: %s, cách chỗ xuất phát %.0f m" % [id, zone.info.name, gap], gap > 45.0 and zone.lamps.size() == 3 and not zone.chest.is_empty())
 	await _enter()
 	_check("đứng vững ở lối vào", p.is_on_floor() and not game.vitals.dead and p.global_position.distance_to(zone.gate_point()) < 3.0)
-	p.put(zone.lamps[0].at + zone.lamps[0].at.normalized() * 0.3)
+	_check("chỗ bắt đầu nằm ngoài vòng, vòng nằm trong tầm mối nguy", not zone.inside and not p.no_fly and zone.reach(zone.gate_point()) > zone.info.wide)
+	await _drop_in(_lamp(0))
 	await _wait(0.4)
 	_check("trong khu: khoá đai tên lửa, thắp đèn 1", zone.inside and p.no_fly and zone.lit == 1)
 	await _tap(KEY_SPACE)
@@ -54,6 +69,81 @@ func _basics(id: String) -> void:
 	p.place_at(planet_far(), 0.5)
 	await _wait(0.6)
 	_check("ra khỏi khu: đai dùng được, đèn tắt", zone.lit == 0 and not p.no_fly and not zone.inside)
+	await _ring_rules()
+
+
+## Luật của vòng: bước ra là mất đèn, không vào lại từ trên trời, bị đòn hất thì không mất, không gọi tàu.
+func _ring_rules() -> void:
+	var door := zone.polar(zone.gate_point())
+	var wide: float = zone.info.wide
+	zone.calm = true
+	await _enter()
+	await _drop_in(_lamp(0))
+	await _wait(0.4)
+	var one := zone.lit
+	p.put(zone.spot(door.x, wide - 0.3, zone.high(zone.gate_point())))
+	await _frames(2)
+	var kept := zone.lit
+	p.put(zone.spot(door.x, wide + 0.3, zone.high(zone.gate_point())))
+	await _frames(2)
+	_check("sát mép trong vẫn còn đèn, bước ra là đèn tắt ngay (%d, %d, %d)" % [one, kept, zone.lit], one == 1 and kept == 1 and zone.lit == 0 and not p.no_fly and "đèn tắt hết" in game.events.fx._title.text)
+	# Thắp đèn 1, ra ngoài, bay lên rồi thả xuống đèn 2.
+	await _drop_in(_lamp(0))
+	await _wait(0.4)
+	p.put(zone.spot(door.x + 1.2, wide + 6.0, 20.0))
+	await _frames(3)
+	p.put(zone.lamps[1].at + zone.lamps[1].at.normalized() * 17.0)
+	await _frames(2)
+	p.velocity = -p.up_direction * 9.0
+	await _wait(1.6)
+	_check("từ trên trời rơi xuống đèn 2: bị đưa về lối vào, không trừ máu", zone.lit == 0 and not zone.inside and Progress.hp >= 99.0 and p.global_position.distance_to(zone.gate_point()) < 3.0)
+	# Đi bộ vào từ phía khác cũng không tính.
+	p.put(zone.spot(door.x + 1.5, wide - 1.0, 0.5 if zone is StormIsle else INF))
+	await _wait(0.5)
+	_check("vào từ phía khác thì cũng về lối vào", not zone.inside and p.global_position.distance_to(zone.gate_point()) < 3.0)
+	# Gọi tàu trong khu.
+	await _drop_in(_lamp(0))
+	await _wait(0.4)
+	game.ship.call_here()
+	await _wait(0.2)
+	_check("trong khu không gọi tàu được", game.ship.state == Ship.State.STOWED and game.trial())
+	game.ship.state = Ship.State.HOVER
+	game.ship.global_position = p.global_position + p.up_direction * 8.0
+	await _wait(0.1)
+	var refused := not game.ship.can_board()
+	await _wait(1.6)
+	_check("tàu đang đỗ sẵn thì tự cất, không lên được", refused and game.ship.state == Ship.State.STOWED)
+	# Bị đòn hất văng ra ngoài thì cũng mất hết đèn.
+	Progress.hp = 100.0
+	var edge := zone.spot(door.x, wide - 0.5, zone.high(zone.gate_point()))
+	p.put(edge)
+	await _frames(2)
+	zone._grace = 0.0
+	var out := (edge - zone.middle()).normalized()
+	zone.harm(5.0, "thử", out * 9.0 + p.up_direction * 4.0, 0.3)
+	var had := zone.lit
+	await _wait(0.5)
+	_check("bị đòn hất văng ra khỏi vòng: đèn tắt hết", had == 1 and zone.lit == 0 and Progress.hp < 100.0)
+	Progress.hp = 100.0
+	zone.calm = false
+	p.place_at(planet_far(), 0.5)
+	await _wait(0.3)
+
+
+func _die_inside() -> void:
+	_again()
+	zone.calm = true
+	await _drop_in(_lamp(0))
+	await _wait(0.4)
+	var one := zone.lit
+	Progress.hp = 1.0
+	zone._grace = 0.0
+	zone.harm(50.0, "thử")
+	await _wait(0.3)
+	_check("gục trong khu: hết cấm bay, đèn tắt", one == 1 and game.vitals.dead and not p.no_fly and not game.trial() and zone.lit == 0)
+	await _until(func() -> bool: return not game.vitals.dead, 60.0)
+	await _wait(0.5)
+	_check("tỉnh dậy thì bay được", not p.no_fly and not p.boxed)
 
 
 func planet_far() -> Vector3:
@@ -70,6 +160,7 @@ func _again() -> void:
 func _prize(id: String) -> void:
 	_again()
 	Progress.zones.clear()
+	await _drop_in(zone.chest.at + zone.chest.at.normalized() * 1.2)
 	zone.lit = 3
 	var before := Progress.gemi
 	p.put(zone.chest.at + zone.chest.at.normalized() * 1.2)
@@ -173,7 +264,7 @@ func _goc() -> void:
 	var pads: HopPads = zone.pads
 	var one := pads.pads[1]
 	zone.calm = true
-	p.put(one.at.origin + one.at.basis.y * 0.3)
+	await _drop_in(one.at.origin + one.at.basis.y * 0.3)
 	await _wait(4.0)
 	_check("khu tắt nguy hiểm thì mây không tan", one.gone < 0.0)
 	zone.calm = false
@@ -188,7 +279,7 @@ func _goc() -> void:
 	await _hop(_pad_route(pads))
 	_again()
 	zone.hush()  # bỏ đòn còn dở ở bệ trước
-	p.put(zone.lamps[0].at + zone.center * 0.3)
+	await _drop_in(zone.lamps[0].at + zone.center * 0.3)
 	var t2 := await _until(func() -> bool: return not zone._shell.is_empty(), 12.0)
 	_check("sét đánh thành chùm %d tia" % (1 + zone._volley.size()), zone._volley.size() == 1 + Rules.crowd())
 	hp = Progress.hp
@@ -214,7 +305,7 @@ func _nuoc() -> void:
 
 func _lua() -> void:
 	var c: Crater = zone
-	await _enter()
+	await _drop_in(_lamp(0))
 	var most := -9.0
 	var least := 9.0
 	for i in 40:
@@ -223,9 +314,11 @@ func _lua() -> void:
 		least = minf(least, c.tide)
 	_check("dung nham lên xuống từ %.1f tới %.1f m" % [least, most], most > Crater.PEAK - 0.2 and least < Crater.LOW + 0.1 and most < Crater.TOP - 0.3 and most < Crater.GATE - 0.5)
 	var hp := Progress.hp
-	p.put(zone.spot(0.8, 8.0, 1.0))
+	await _drop_in(zone.spot(0.8, 8.0, 1.0))
 	await _wait(1.5)
-	_check("rơi vào dung nham mất %.0f máu" % (hp - Progress.hp), hp - Progress.hp >= 21.0)
+	_check("rơi vào dung nham mất %.0f máu, vẫn giữ đèn" % (hp - Progress.hp), hp - Progress.hp >= 21.0 and zone.lit == 1)
+	zone.reset()
+	await _enter()
 	var route := []
 	var from := Vector2(deg_to_rad(-6.0), 23.0)
 	for stop in Crater.STOPS:
@@ -299,7 +392,7 @@ func _next_plate(plates: HopPads, goal: Vector3) -> Dictionary:
 func _tau() -> void:
 	var c: EngineCore = zone
 	await _enter()
-	p.put(zone.spot(0.5, 15.0) + zone.center * 0.2)
+	await _drop_in(zone.spot(0.5, 15.0) + zone.center * 0.2)
 	var hp := Progress.hp
 	await _until(func() -> bool: return Progress.hp < hp, 14.0)
 	_check("đứng yên thì bị tia quét, mất %.0f máu" % (hp - Progress.hp), hp - Progress.hp >= 14.0)
@@ -355,7 +448,7 @@ func _bun() -> void:
 	_check("%d con cá sấu, %d đống cành khô" % [crocs.size(), c.twigs.size()], crocs.size() == 13 and c.twigs.size() > 18)
 	game.calm_beasts = false
 	await _enter()
-	p.put(c.twigs[0].at + zone.center * 0.2)
+	await _drop_in(c.twigs[0].at + zone.center * 0.2)
 	await _wait(0.3)
 	Input.action_press("move_forward")
 	await _wait(0.12)
@@ -422,7 +515,8 @@ func _cat() -> void:
 	_check("thung lũng có %d phiến đá" % stones, stones >= 30)
 	# Bước vào phễu: bị kéo xuống rồi bị kẹp.
 	var pit: Vector3 = game.planet.shape.pits[0]
-	p.place_at((pit + zone.gate * 3.6 / game.planet.radius).normalized(), 0.2)
+	var brink := (pit + zone.gate * 3.6 / game.planet.radius).normalized()
+	await _drop_in(brink * (game.planet.floor_radius(brink) + 0.2))
 	var hp := Progress.hp
 	var t := await _until(func() -> bool: return Progress.hp < hp, 6.0)
 	_check("phễu cát kéo vào rồi kẹp sau %.1f giây, mất %.0f máu" % [t, hp - Progress.hp], hp - Progress.hp >= 13.0)
@@ -431,7 +525,7 @@ func _cat() -> void:
 	await _enter()
 	c.noise = 0.0
 	c._ear = 0.0
-	p.put(zone.spot(1.9, 5.8) + zone.center * 0.2)
+	await _drop_in(zone.spot(1.9, 5.8) + zone.center * 0.2)
 	Progress.hp = 100.0
 	c.noise = 0.98
 	p.look_toward(zone.spot(1.9, 14.0))
@@ -440,8 +534,9 @@ func _cat() -> void:
 	await _until(func() -> bool: return c.worm.busy, 4.0)
 	Input.action_release("move_forward")
 	Input.action_release("boost")
-	_check("chạy ồn thì sâu cát tới", c.worm.busy and c.worm.mark.visible)
-	p.put(c.worm.mark.center + zone.center * 0.2)
+	await _wait(0.1)
+	_check("chạy ồn thì sâu cát tới", c.worm.busy and c.worm._boil.visible and game.hud.threat.level == 2)
+	p.put(c.worm.zone.center + zone.center * 0.2)
 	await _until(func() -> bool: return Progress.hp < 100.0, 4.0)
 	_check("đứng yên trong vòng đỏ mất %.0f máu và bị hất lên" % (100.0 - Progress.hp), 100.0 - Progress.hp >= 44.0 and p.velocity.dot(p.up_direction) > 6.0)
 	await _until(func() -> bool: return not c.worm.busy, 8.0)
@@ -492,4 +587,4 @@ func _cat() -> void:
 	await _wait(0.5)
 	c._show = 0.0
 	await _wait(0.5)
-	_check("sâu cát trồi lên ở xa, cách %.0f m, không đánh ai" % p.global_position.distance_to(c.worm.mark.center), c.worm.busy and c.worm.spectacle and p.global_position.distance_to(c.worm.mark.center) > 50.0)
+	_check("sâu cát trồi lên ở xa, cách %.0f m, không đánh ai" % p.global_position.distance_to(c.worm.zone.center), c.worm.busy and c.worm.spectacle and p.global_position.distance_to(c.worm.zone.center) > 50.0)

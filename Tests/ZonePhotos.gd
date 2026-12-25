@@ -28,6 +28,10 @@ func _ready() -> void:
 		p.look_toward(zone.middle(), -0.12)
 		game.events.fx._title_time = 0.0
 		await _shot("z_%s_2" % id, 1.0)
+		# Vào qua cửa thì khu mới tính là đang chơi.
+		var door := zone.polar(zone.gate_point()).x
+		p.put(zone.spot(door, zone.info.wide - 1.0, zone.high(zone.gate_point())))
+		await get_tree().create_timer(0.2).timeout
 		# Ở cột đèn thứ nhất, nhìn sang đèn thứ hai.
 		p.put(zone.lamps[0].at + zone.center * 0.3 + (zone.spot(0.0, 0.0) - zone.lamps[0].at).normalized() * 1.2)
 		p.look_toward(zone.lamps[1].at, -0.14)
@@ -38,7 +42,7 @@ func _ready() -> void:
 			var worm: Sandworm = zone.worm
 			worm.busy = false
 			p.look_toward(zone.spot(1.4, 9.0), -0.02)
-			worm.attack(zone.spot(1.4, 6.0), 0.5, [], true)
+			worm.attack(zone.spot(1.4, 6.0), 0.5, true)
 			await _shot("z_cat_4", 1.35)
 			await _shot("z_cat_5", 1.0)
 		elif id == "lua":

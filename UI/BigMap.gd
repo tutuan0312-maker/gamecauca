@@ -14,6 +14,7 @@ const KINDS := {
 	"fun": {name = "Cưỡi thú, ổ nhện", icon = "best", color = "ff9fd0"},
 	"secret": {name = "Bia đá và bí mật", icon = "eye", color = "c9a4ff"},
 	"place": {name = "Cửa hàng, tàu, đồ rơi", icon = "home", color = "5ff0c4"},
+	"village": {name = "Làng và điểm nghỉ", icon = "village", color = "ffb978"},
 	"pin": {name = "Dấu của bạn", icon = "pin", color = "ffffff"},
 }
 
@@ -147,6 +148,8 @@ func refresh() -> void:
 		tabs.add_child(b)
 	if _system:
 		_planet_list()
+		if game.errands.line() != "":
+			_side.add_child(_quest_row())
 		return
 	var all := marks()
 	for id: String in KINDS:
@@ -166,6 +169,8 @@ func refresh() -> void:
 			else:
 				_hidden[id] = true)
 		_side.add_child(b)
+	if game.errands.line() != "":
+		_side.add_child(_quest_row())
 	var goal := game.goal_here()
 	if not goal.is_empty():
 		var row := HBoxContainer.new()
@@ -202,6 +207,24 @@ func refresh() -> void:
 		gone.pressed.connect(remove_pin.bind(i))
 		row.add_child(gone)
 		grid.add_child(row)
+
+
+## Việc đang nhận của dân làng, kèm nút bỏ việc.
+func _quest_row() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var text := UiKit.label("Việc đang làm: " + game.errands.line(), 15, Color("ffd9a8"))
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(text)
+	var off := UiKit.button("Bỏ việc", "", "Quiet", 34)
+	off.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	off.tooltip_text = "Bỏ lúc nào cũng được, không mất gì"
+	off.pressed.connect(func() -> void:
+		game.errands.give_up(true)
+		refresh())
+	row.add_child(off)
+	return row
 
 
 func _planet_list() -> void:
@@ -250,6 +273,12 @@ func marks() -> Array[Dictionary]:
 		_mark(out, "secret", planet.secret.info.get("name", "Bí mật"), planet.secret.center)
 	if planet.shop:
 		_mark(out, "place", "Cửa hàng", planet.shop_dir, "bag")
+	if planet.village:
+		if planet.village.seen(-1):
+			_mark(out, "village", "Làng %s" % planet.village.info.name, shape.village)
+		for i in shape.spots.size():
+			if planet.village.seen(i):
+				_mark(out, "village", planet.village.spot_name(i), shape.spots[i].dir, "tent")
 	for i in shape.turtles.size():
 		_mark(out, "place", "Rùa cổ đại", shape.turtles[i].dir)
 	if not game.player.piloting and game.ship.state != Ship.State.STOWED:

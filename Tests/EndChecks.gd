@@ -181,7 +181,7 @@ func _eighth() -> void:
 	p.put(shore * (pl.floor_radius(shore) + 0.3))
 	p.look_toward(d * pl.radius)
 	await _wait(0.8)
-	_check("bờ hồ: hiện lời nhắc quăng câu", "F" in game.fishing_hud._prompt.text and pl.at_spot(p.global_position))
+	_check("bờ hồ: hiện lời nhắc quăng câu", KeyPrompt.CLICK in game.fishing_hud._prompt.text and pl.at_spot(p.global_position))
 	var f := p.fishing
 	f._begin()
 	f.power = 0.6
@@ -203,5 +203,5 @@ func _eighth() -> void:
 	await _wait(0.3)
 	_check("cất thẻ cá thì hiện lời kết", game.finale.kind == "end" and get_tree().paused)
 	game.finale.close()
-	_check("Ngọc Thế Giới nằm trong túi và bán được", FishCatalog.shelf().size() == FishCatalog.FISH.size() + 1 and Progress.gem_count("ca_cuoi") == 1)
+	_check("Ngọc Thế Giới nằm trong túi (túi đầy thì trong rương) và bán được", FishCatalog.shelf().size() == FishCatalog.FISH.size() + 1 and Progress.gem_count("ca_cuoi") + Progress.stored("ca_cuoi") == 1)
 	await _wait(0.2)

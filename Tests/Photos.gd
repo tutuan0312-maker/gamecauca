@@ -120,7 +120,8 @@ func _find_forest() -> Vector3:
 
 
 func _shot(label: String, settle := 0.7) -> void:
-	if game.get_node_or_null("PauseMenu") == null:
+	var pause := game.get_node_or_null("PauseMenu")
+	if pause == null or not pause.visible:
 		get_tree().paused = false  # cửa sổ mất tiêu điểm thì game tự tạm dừng
 	await get_tree().create_timer(settle).timeout
 	var t := Time.get_ticks_usec()

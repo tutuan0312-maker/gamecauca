@@ -28,6 +28,14 @@ var shades := 0.0        ## 1 = đã đeo kính râm
 var offer := 0.0         ## 1 = chìa tay phải ra lấy đồ từ nhẫn
 var yank := 0.0          ## >0 giật được cá về, <0 bị cá lôi tới
 
+var held := false        ## đang ngồi, nằm hay bám vào đồ trong làng (xem Perch): chân không dò mặt đất
+var perch_sit := 0.0     ## 1 = ngồi trên ghế dài, xích đu
+var lie := 0.0           ## 1 = nằm nghiêng cuộn mình
+var lie_side := 1.0      ## 1: đầu quay sang trái, -1: sang phải
+var asleep := false
+var climb := 0.0         ## 1 = đang leo thang
+var climb_phase := 0.0
+
 var flinch := 0.0        ## 1 = vừa trúng đòn: giật người và loé đỏ
 var fallen := 0.0        ## 1 = đã gục, nằm ngửa ra
 
@@ -251,6 +259,13 @@ func dress() -> void:
 		"cuoi": _wear(_crown(), Vector3(0, 0.56, 0.02), Vector3(0.08, 0, 0), _head).scale = Vector3.ONE * 1.15
 		"k_rom": _wear(_straw_hat(), Vector3(0, 0.545, 0.02), Vector3(0.08, 0, -0.04), _head)
 		"k_len": _wear(_beanie(), Vector3(0, 0.50, 0.03), Vector3(0.10, 0, 0), _head)
+		"v_goc": _wear(_wreath(), Vector3(0, 0.50, 0.03), Vector3(0.10, 0, 0), _head)
+		"v_bang": _wear(_fur_hat(), Vector3(0, 0.50, 0.03), Vector3(0.06, 0, 0), _head)
+		"v_cat": _wear(_turban(), Vector3(0, 0.60, 0.05), Vector3(0.08, 0, 0), _head)
+		"v_bun": _wear(_crooked_hat(), Vector3(0, 0.59, 0.03), Vector3(0.02, 0, -0.08), _head)
+		"v_tau": _wear(_goggles(), Vector3(0, 0.60, 0.03), Vector3(0.16, 0, 0), _head)
+		"v_lua": _wear(_forge_cap(), Vector3(0, 0.62, 0.05), Vector3(0.08, 0, 0), _head)
+		"v_nuoc": _wear(_lily_hat(), Vector3(0, 0.66, 0.02), Vector3(0.06, 0, 0.05), _head)
 		"k_khong": pass
 		_: _wear(_plume_hat(), Vector3(0, 0.555, 0.02), Vector3(0.05, 0, -0.06), _head)
 	if Progress.looks.get("lamp", "") == "bun":
@@ -329,6 +344,120 @@ func _beanie() -> LowPoly:
 	return lp
 
 
+## Vòng hoa của làng Woolwick.
+func _wreath() -> LowPoly:
+	var lp := LowPoly.new(8)
+	lp.grad = 0.12
+	var ring: Array = []
+	for i in 15:
+		ring.append(Vector3(cos(TAU * i / 14.0) * 0.37, 0.05, sin(TAU * i / 14.0) * 0.37))
+	lp.tube(ring, 0.035, 0.035, 6, "6f9f48")
+	for i in 11:
+		var a := TAU * i / 11.0
+		var at := Vector3(cos(a) * 0.38, 0.08, sin(a) * 0.38)
+		var tone: String = ["ff9fc0", "fffaf0", "ffd257", "b9a8ff"][i % 4]
+		for k in 5:
+			var b := TAU * k / 5.0
+			lp.blob(at + Vector3(cos(b) * 0.045, 0.0, sin(b) * 0.045), Vector3(0.036, 0.028, 0.036), tone, 0.0, 5, 3)
+		lp.blob(at + Vector3(0, 0.022, 0), Vector3.ONE * 0.026, "e0a030" if tone != "ffd257" else "a85a1c", 0.0, 5, 3)
+	return lp
+
+
+## Mũ lông có hai tai che của làng Huddlestead.
+func _fur_hat() -> LowPoly:
+	var lp := LowPoly.new(9)
+	lp.grad = 0.14
+	lp.tube([Vector3(0, 0.10, 0), Vector3(0, 0.22, 0)], 0.37, 0.33, 13, "7a5a44")
+	lp.blob(Vector3(0, 0.22, 0), Vector3(0.33, 0.12, 0.33), "7a5a44", 0.02, 13, 5)
+	lp.tube([Vector3(0, 0.0, 0), Vector3(0, 0.08, 0), Vector3(0, 0.14, 0)], 0.43, 0.41, 14, "f3ead8")
+	lp.box(Vector3(0, 0.12, -0.40), Vector3(0.30, 0.17, 0.07), "f3ead8")
+	for s: float in [-1.0, 1.0]:
+		lp.blob(Vector3(s * 0.41, -0.10, 0.03), Vector3(0.055, 0.17, 0.12), "7a5a44", 0.03, 9, 6)
+		lp.blob(Vector3(s * 0.40, -0.24, 0.03), Vector3(0.06, 0.05, 0.12), "f3ead8", 0.05, 8, 4)
+	return lp
+
+
+## Khăn quấn của người Sunbarrow, có viên đá và đuôi khăn thả sau gáy.
+func _turban() -> LowPoly:
+	var lp := _paint(41)
+	for i in 4:
+		var tone := "2f9a9a" if i % 2 == 0 else "49b3ae"
+		var r := 0.42 - 0.055 * i
+		lp.tube([Vector3(0.02 * (i % 2), -0.07 + 0.075 * i, 0), Vector3(0, 0.03 + 0.075 * i, 0.01)], r, r - 0.045, 13, tone)
+	lp.blob(Vector3(0, 0.23, 0), Vector3(0.22, 0.08, 0.22), "2f9a9a", 0.02, 10, 5)
+	lp.blob(Vector3(0, 0.05, -0.41), Vector3(0.07, 0.09, 0.04), GOLD, 0.0, 8, 5)
+	lp.blob(Vector3(0, 0.05, -0.44), Vector3(0.04, 0.055, 0.03), "ff6a4a", 0.0, 7, 5)
+	for k in 3:
+		lp.box(Vector3(0.10, -0.16 - 0.15 * k, 0.39 + 0.03 * k), Vector3(0.18 - 0.02 * k, 0.17, 0.035), "2f9a9a" if k % 2 == 0 else "f3e4c4")
+	return lp
+
+
+## Mũ chóp vẹo của Lanternstilt, treo một ngọn đèn lồng nhỏ ở đỉnh.
+func _crooked_hat() -> LowPoly:
+	var lp := _paint(42)
+	lp.cone(Vector3(0, -0.03, 0), 0.60, 0.56, 0.035, 14, "3b3354")
+	lp.tube([Vector3(0, -0.02, 0), Vector3(0.02, 0.22, 0), Vector3(0.09, 0.42, 0.03), Vector3(0.24, 0.55, 0.06), Vector3(0.36, 0.53, 0.08)], 0.36, 0.035, 11, "433a5e")
+	lp.tube([Vector3(0, 0.0, 0), Vector3(0.005, 0.07, 0)], 0.37, 0.345, 11, "7a5a9a")
+	lp.tube([Vector3(0.36, 0.53, 0.08), Vector3(0.37, 0.42, 0.08)], 0.012, 0.012, 4, "2c2640")
+	lp.cone(Vector3(0.37, 0.39, 0.08), 0.06, 0.01, 0.05, 6, "2c2640")
+	lp.glow = 0.75
+	lp.blob(Vector3(0.37, 0.34, 0.08), Vector3(0.055, 0.07, 0.055), "7fe8d8", 0.0, 7, 5)
+	lp.glow = 0.0
+	return lp
+
+
+## Kính thợ của Patchwork Station, đẩy lên trán, kèm cái cờ lê giắt bên tai.
+func _goggles() -> LowPoly:
+	var lp := _paint(43)
+	lp.tube([Vector3(0, -0.10, 0), Vector3(0, 0.0, 0)], 0.42, 0.40, 14, "5e4029")
+	for s: float in [-1.0, 1.0]:
+		lp.tube([Vector3(s * 0.15, -0.03, -0.36), Vector3(s * 0.16, -0.02, -0.49)], 0.125, 0.115, 11, "b8875a")
+		lp.glow = 0.25
+		lp.blob(Vector3(s * 0.16, -0.02, -0.492), Vector3(0.095, 0.095, 0.025), "9fe3ff", 0.0, 10, 5)
+		lp.glow = 0.0
+	lp.box(Vector3(0, -0.03, -0.43), Vector3(0.08, 0.05, 0.05), "7f8390")
+	lp.tube([Vector3(0.42, -0.10, 0.06), Vector3(0.46, 0.20, 0.10)], 0.025, 0.025, 5, "a9adb8")
+	for s: float in [-1.0, 1.0]:
+		lp.box(Vector3(0.465 + s * 0.045, 0.25, 0.10), Vector3(0.035, 0.10, 0.04), "a9adb8")
+	return lp
+
+
+## Mũ da của thợ rèn Cinderhollow, viền than còn hồng.
+func _forge_cap() -> LowPoly:
+	var lp := _paint(44)
+	lp.blob(Vector3(0, 0.0, 0.0), Vector3(0.42, 0.24, 0.42), "4b4048", 0.03, 12, 7)
+	lp.tube([Vector3(0, -0.10, 0), Vector3(0, -0.01, 0)], 0.43, 0.425, 13, "3a3036")
+	for i in 9:
+		var a := TAU * i / 9.0
+		lp.glow = 0.55 if i % 2 == 0 else 0.0
+		lp.blob(Vector3(cos(a) * 0.43, -0.05, sin(a) * 0.43), Vector3(0.055, 0.05, 0.055), "ff8a3a" if i % 2 == 0 else "6a5a5e", 0.08, 6, 4)
+	lp.glow = 0.0
+	for k in 4:
+		lp.cone(Vector3(0, 0.20 - 0.03 * absf(k - 1.0), -0.18 + 0.13 * k), 0.06, 0.0, 0.17, 5, "ff8a3a")
+	return lp
+
+
+## Lá sen úp ngược của Reedhaven, trên đỉnh đậu một bông sen.
+func _lily_hat() -> LowPoly:
+	var lp := _paint(45)
+	for i in 14:
+		if i == 6:
+			continue  # khe hở của lá sen, nằm ở phía sau
+		var a := TAU * i / 14.0 - PI * 0.35
+		var b := TAU * (i + 1) / 14.0 - PI * 0.35
+		var color := Color("6fae5c" if i % 2 else "7fbd68").srgb_to_linear()
+		for y: float in [0.0, -0.03]:
+			var p := Vector3(cos(a) * 0.66, -0.07 + 0.05 * sin(i * 2.0), sin(a) * 0.66) + Vector3.UP * y
+			var q := Vector3(cos(b) * 0.66, -0.07 + 0.05 * sin((i + 1) * 2.0), sin(b) * 0.66) + Vector3.UP * y
+			lp.tri(Vector3(0, 0.12 + y, 0), p, q, color, Vector3(0, -9 if y == 0.0 else 9, 0))
+	for i in 9:
+		var a := i * TAU / 9.0
+		var out := Vector3(cos(a), 0, sin(a))
+		lp.blob(out * (0.13 if i % 2 else 0.08) + Vector3.UP * (0.17 if i % 2 else 0.22), Vector3(0.07, 0.12, 0.07), "ffb3cc" if i % 2 else "ffd9e6", 0.03, 6, 5)
+	lp.blob(Vector3(0, 0.22, 0), Vector3(0.06, 0.08, 0.06), "ffe07a", 0.0, 7, 5)
+	return lp
+
+
 func _santa_hat() -> LowPoly:
 	var lp := LowPoly.new(1)
 	lp.grad = 0.12
@@ -391,6 +520,7 @@ func animate(mode: Player.Mode, phase: float, speed: float, grounded: bool, delt
 	_touch = _touch.lerp(global_basis.orthonormalized().inverse() * contact, w)
 	_stand = Vector3(_touch.x, 0, _touch.z)
 	var t := Time.get_ticks_msec() * 0.001
+	var seat := maxf(sit, perch_sit)
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		var step := Vector2.ZERO  # x: bàn chân tiến/lùi, y: nhấc lên
@@ -414,15 +544,24 @@ func animate(mode: Player.Mode, phase: float, speed: float, grounded: bool, delt
 			arm = 1.15 + strain * (0.15 + sin(t * 23.0 + side) * 0.10) + yank * 0.5
 			spread = -0.42
 			step = step.lerp(Vector2(0.27 * side, 0.0), strain)
-		if sit > 0.0:
-			step = Vector2(0.44 * sit, 0.0)
+		if seat > 0.0:
+			step = Vector2(0.44 * seat, 0.0)
 			if hold <= 0.0 and cheer <= 0.0:
 				# Tay gác lên thành ghế; lúc đeo kính thì đưa tay phải lên mặt.
-				arm = lerpf(arm, 0.62, sit)
-				spread = lerpf(spread, 0.20, sit)
+				arm = lerpf(arm, 0.62, seat)
+				spread = lerpf(spread, 0.20, seat)
 				if i == 1:
 					arm = lerpf(arm, 2.35, sin(shades * PI))
 					spread = lerpf(spread, -0.42, sin(shades * PI))
+		if lie > 0.0:
+			step = step.lerp(Vector2(0.30 + 0.05 * side, 0.34), lie)
+			arm = lerpf(arm, 1.25 + 0.15 * side, lie)
+			spread = lerpf(spread, -0.25, lie)
+		if climb > 0.0:
+			var beat := sin(climb_phase) * side
+			step = step.lerp(Vector2(0.30, 0.20 + 0.18 * beat), climb)
+			arm = lerpf(arm, 2.35 - 0.40 * beat, climb)
+			spread = lerpf(spread, 0.12, climb)
 		if offer > 0.0 and i == 1:
 			arm = 1.35
 			spread = 0.15
@@ -432,7 +571,7 @@ func animate(mode: Player.Mode, phase: float, speed: float, grounded: bool, delt
 		if cheer > 0.0:
 			arm = 2.75
 			spread = 0.25
-		_place_foot(i, Vector3(side * 0.17, step.y, -step.x), mode == Player.Mode.WALK and grounded, w)
+		_place_foot(i, Vector3(side * 0.17, step.y, -step.x), mode == Player.Mode.WALK and grounded and not held, w)
 		_arms[i].rotation.x = lerpf(_arms[i].rotation.x, arm, w)
 		_arms[i].rotation.z = lerpf(_arms[i].rotation.z, spread * side, w)
 		# Mức 1 lửa ngắn, mức 2 lửa dài và phụt mạnh.
@@ -442,16 +581,17 @@ func animate(mode: Player.Mode, phase: float, speed: float, grounded: bool, delt
 		_flames[i].scale = Vector3(0.65 + 0.35 * _jet, (0.15 + 0.62 * _jet * _jet) * flick if _jet < 1.0 else (0.77 + 1.15 * (_jet - 1.0)) * flick, 0.65 + 0.35 * _jet)
 	# Hạ hông theo bàn chân thấp hơn, chân cao hơn thì co gối lại.
 	var low := clampf(minf(_soles[0].y - _lift(0), _soles[1].y - _lift(1)), -0.42, 0.40)
-	_drop = lerpf(_drop, lerpf(low, -SEAT, sit) if mode == Player.Mode.WALK and grounded else 0.0, w)
+	_drop = lerpf(_drop, lerpf(0.0 if held else low, -SEAT, seat) if mode == Player.Mode.WALK and grounded else 0.0, w)
 	_down = move_toward(_down, fallen, delta * (1.8 if fallen > _down else 99.0))
 	_rig.rotation.x = smoothstep(0.0, 1.0, _down) * 1.5
-	_rig.position = _stand + Vector3(0, _drop + 0.28 * _down, 0)
+	_rig.rotation.z = lie_side * lie * 1.5
+	_rig.position = _stand + Vector3(0, _drop + 0.28 * _down + 0.34 * lie, 0)
 	for i in 2:
 		_bend_leg(i)
 	var bob := absf(sin(phase)) * 0.06 * speed if mode == Player.Mode.WALK else 0.0
 	# Ngả người ra sau và nghiêng ngược hướng cá, xoay quanh hông.
 	var back := strain * (0.36 + sin(t * 9.0) * 0.07) + yank * 0.38 + flinch * 0.55
-	var turn := Vector3(back + 0.10 * sit * (1.0 - strain), 0.0, lean * strain * 0.38)
+	var turn := Vector3(back + 0.10 * sit * (1.0 - strain) - 0.42 * lie - 0.12 * climb, 0.0, lean * strain * 0.38)
 	torso.rotation = torso.rotation.lerp(turn, w)
 	var hip := Vector3(0, 0.72, 0)
 	torso.position = hip - torso.basis * hip + Vector3(0, bob - strain * 0.07, 0)
@@ -480,7 +620,9 @@ func _live(t: float, speed: float, flying: bool, w: float) -> void:
 	var blink := fmod(t, 3.7) < 0.13 or fmod(t + 1.1, 9.3) < 0.13
 	_glasses.visible = shades > 0.35
 	_glasses.position = Vector3(0, 0.405 + 0.16 * smoothstep(1.0, 0.35, shades), -0.385)
-	_eyes.scale.y = 0.12 if blink or _down > 0.8 else 0.75 if strain > 0.5 else 1.0
+	for one in _extras:
+		one.visible = lie < 0.5  # nằm xuống thì bỏ mũ, khỏi cấn gối
+	_eyes.scale.y = 0.12 if blink or _down > 0.8 or asleep else 0.45 if lie > 0.5 else 0.75 if strain > 0.5 else 1.0
 	_head.rotation.x = lerpf(_head.rotation.x, -torso.rotation.x * 0.55 + sin(t * 1.6) * 0.025 + cheer * 0.22, w)
 	_head.rotation.z = lerpf(_head.rotation.z, sin(t * 0.7) * 0.03, w)
 	var rate := lerpf(2.0, 9.0, maxf(speed * 0.7, maxf(strain, cheer)))

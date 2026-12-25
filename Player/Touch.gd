@@ -1,6 +1,6 @@
 class_name Touch
 extends Node3D
-## Những việc nhỏ làm bằng phím F với thứ ở ngay trước mặt: mở rương, vuốt ve thú hiền, cho quạ ăn, gãi mai rùa,
+## Những việc nhỏ làm bằng phím F với thứ ở ngay trước mặt: mở rương, nói chuyện, đồ đạc trong làng (Handles.gd), vuốt ve thú hiền, cho quạ ăn, gãi mai rùa,
 ## và ăn vặt lúc ngồi ghế nghỉ.
 ## Mỗi lúc chỉ nhắc một việc; lời nhắc nằm trong `prompt`, FishingHud hiện ra.
 
@@ -34,6 +34,7 @@ var prompt := ""
 var game: SolarSystem
 
 var _do := Callable()
+var _or := Callable()      ## việc của phím E, chỉ có khi nằm trên giường
 var _gift := 0.0
 var _snack := 0.0
 var _scratch := 0.0
@@ -75,8 +76,14 @@ func _process(delta: float) -> void:
 	_scratch -= delta
 	prompt = ""
 	_do = Callable()
+	_or = Callable()
 	var p := game.player
 	if game.vitals.dead or game.vitals.safe() or game.clips.on or p.fishing.busy() or p.stun > 0.0 or p.mode != Player.Mode.WALK:
+		return
+	if game.talk.on:
+		return  # phím F đang lật lời thoại
+	if p.perch.used:
+		_perched()
 		return
 	if p.chair.used:
 		_seated()
@@ -90,23 +97,39 @@ func _process(delta: float) -> void:
 			var left := ceili(zone.rest())
 			prompt = "Rương đầy lại sau %d:%02d" % [left / 60, left % 60] if left > 0 else "Rương đã đầy lại, ra khỏi khu rồi quay vào để thử thách lần nữa"
 		return
-	if zone.showing() or game.planet.secret.active or game.planet.secret.prompt != "" or game.shop_open() or game.closet_open() or p.ship.can_board():
+	if zone.showing() or game.planet.secret.active or game.planet.secret.prompt != "" or game.shop_open() or game.stash_open() or game.closet_open() or p.ship.can_board():
 		return
 	if game.ride.near_post():
 		prompt = game.ride.hint()
 		if game.ride.rest() <= 0.0 and Progress.glove:
 			_do = game.ride.call_beast
 		return
+	var bog: CrocPool = game.planet.find_child("CrocPool", false, false) if game.planet.planet_id == "bun" else null
+	if bog and bog.has_gift(p.global_position):
+		prompt = "F: lấy bình thuốc che giấu"
+		_do = bog.take_gift.bind(p)
+		return
 	if game.nest.inside():
 		prompt = game.nest.prompt()
 		if prompt != "":
 			_do = game.nest.use
 			return
+	var folk := game.talk.near()
+	var thing := game.planet.village.handles.nearest(p) if game.planet.village else {}
+	# Người có việc cần nói thì luôn được trước; không thì tuỳ đang nhìn ai, nhìn gì.
+	if folk and (thing.is_empty() or game.errands.sign_of(folk.id) != "" or Handles.score(p, folk.global_position, TalkBox.REACH) <= thing.score + 0.25):
+		prompt = "F: nói chuyện với %s" % folk.who.name
+		_do = game.talk.open.bind(folk)
+		return
+	if not thing.is_empty():
+		prompt = "F: " + game.planet.village.handles.words(thing)
+		_do = game.planet.village.handles.use.bind(thing)
+		return
 	var pet := _nearest()
 	if pet:
 		prompt = "F: vuốt ve %s" % PETS[pet.kind]
 		_do = _stroke.bind(pet)
-	elif not game.planet.at_spot(p.global_position):
+	else:
 		var crows := _crows()
 		if not crows.is_empty():
 			prompt = "F: rải vụn bánh cho quạ"
@@ -116,10 +139,28 @@ func _process(delta: float) -> void:
 			_do = _rub
 
 
-## Đang ngồi ghế: cho quạ ăn hoặc lấy đồ ăn vặt ra. Ngồi ngay chỗ câu thì F vẫn để quăng câu.
+## Đang ngồi, nằm hay leo thang trong làng.
+func _perched() -> void:
+	var perch := game.player.perch
+	prompt = perch.words()
+	if perch.kind == "seat":
+		if perch.act.has("play"):
+			_do = game.planet.village.handles.touch.bind(perch.act)
+		elif _snack <= 0.0:
+			prompt = "F: %s   ·   Space: đứng dậy" % SNACKS[game.planet.planet_id][0]
+			_do = _eat
+		else:
+			prompt = "Space: đứng dậy"
+	elif perch.kind in ["bed", "scope"] and perch.sleep == 0:
+		_do = perch.press
+		if perch.kind == "bed":
+			_or = perch.press.bind(true)
+
+
+## Đang ngồi ghế: cho quạ ăn hoặc lấy đồ ăn vặt ra.
 func _seated() -> void:
 	var p := game.player
-	if p.chair.sit < 1.0 or game.planet.at_spot(p.global_position):
+	if p.chair.sit < 1.0:
 		return
 	var crows := _crows()
 	if not crows.is_empty():
@@ -167,6 +208,10 @@ func _rub() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _or.is_valid() and event.is_action_pressed("note_3") and not event.is_echo() and not get_tree().paused:
+		get_viewport().set_input_as_handled()
+		_or.call()
+		return
 	if _do.is_valid() and event.is_action_pressed("interact") and not event.is_echo() and not get_tree().paused:
 		get_viewport().set_input_as_handled()
 		_do.call()

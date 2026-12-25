@@ -4,22 +4,22 @@ extends RefCounted
 
 ## damage: nhân sát thương. wear: nhân tốc độ nóng lên, lạnh đi của cơ thể.
 ## life: nhân thời gian sống của mỗi nốt lúc giằng co. loss: trượt hết thì thanh kéo co tụt bao nhiêu.
-## warn: thú dữ báo trước đòn đánh bao nhiêu giây. sell: nhân giá bán ngọc.
+## warn: khu khó và sâu cát báo trước đòn đánh bao nhiêu giây. hunt: thú dữ báo trước bao nhiêu giây. sell: nhân giá bán ngọc.
 const MODES := {
-	"easy": {name = "Dễ", damage = 0.4, wear = 0.5, life = 1.35, loss = 1.1, warn = 3.0, sell = 1.0,
+	"easy": {name = "Dễ", damage = 0.4, wear = 0.5, life = 1.35, loss = 1.1, warn = 3.0, hunt = 2.2, sell = 1.0,
 		note = "Sát thương nhẹ, nốt nhạc chậm, chết vẫn giữ đồ."},
-	"normal": {name = "Trung bình", damage = 1.0, wear = 1.0, life = 1.1, loss = 1.4, warn = 2.0, sell = 1.0,
+	"normal": {name = "Trung bình", damage = 1.0, wear = 1.0, life = 1.1, loss = 1.4, warn = 2.0, hunt = 1.4, sell = 1.0,
 		note = "Cân bằng. Tự chọn chết có giữ đồ hay không."},
-	"hard": {name = "Khó", damage = 1.6, wear = 1.5, life = 0.92, loss = 1.6, warn = 1.2, sell = 1.3,
+	"hard": {name = "Khó", damage = 1.6, wear = 1.5, life = 0.92, loss = 1.6, warn = 1.2, hunt = 0.9, sell = 1.3,
 		note = "Đau hơn, nốt nhạc nhanh hơn, chết thì rơi đồ. Bán ngọc được giá hơn."},
-	"cheat": {name = "Cheat", damage = 1.0, wear = 1.0, life = 1.1, loss = 1.4, warn = 2.0, sell = 1.0,
+	"cheat": {name = "Cheat", damage = 1.0, wear = 1.0, life = 1.1, loss = 1.4, warn = 2.0, hunt = 1.4, sell = 1.0,
 		note = "Bấm B mở bảng admin. Không đổi về chế độ thường được."},
 }
 
 const ITEMS := {
-	"health": {name = "Bình máu", key = "Q", price = 30, gives = 50.0, color = "ff5a5f", note = "Hồi 50 máu"},
-	"thermo": {name = "Thuốc điều nhiệt", key = "E", price = 25, gives = 45.0, color = "5cc8ff", note = "Đưa thân nhiệt về 38 °C và giữ trong 45 giây"},
-	"cloak": {name = "Thuốc che giấu", key = "X", price = 40, gives = 45.0, color = "b79bff", note = "Thú dữ không thấy bạn trong 45 giây"},
+	"health": {name = "Bình máu", price = 30, gives = 50.0, color = "ff5a5f", note = "Hồi 50 máu"},
+	"thermo": {name = "Thuốc điều nhiệt", price = 45, gives = 45.0, color = "5cc8ff", note = "Đưa thân nhiệt về 38 °C và giữ trong 45 giây"},
+	"cloak": {name = "Thuốc che giấu", price = 40, gives = 45.0, color = "b79bff", note = "Thú dữ không thấy bạn trong 45 giây"},
 }
 
 ## Vòng điều nhiệt cấp 1-5: chặn được bao nhiêu phần nóng và lạnh (hai chiều như nhau), và giá để lên cấp đó.

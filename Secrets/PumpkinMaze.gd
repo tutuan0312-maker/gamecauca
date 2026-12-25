@@ -2,10 +2,14 @@ class_name PumpkinMaze
 extends Secret
 ## Nghĩa địa Bùn: mê cung bia mộ. Thắp bốn đèn bí ngô theo thứ tự khắc trên cột ở cửa vào.
 ## Ba con ma đi xuyên tường đuổi theo, chỉ đứng im khi bị đèn pin (V) chiếu trúng.
+## Trong mê cung chỉ nhìn bằng mắt mèo, không bay; một tấm sương phủ kín phía trên nên bay ngang qua không thấy lối đi.
+## Phải vào bằng cửa, ra ngoài thì đèn tắt hết.
 
 const N := 7
 const CELL := 5.2
 const WALL := 3.1
+const EDGE := N * CELL * 0.5   ## nửa cạnh mê cung
+const LID := 3.95              ## tấm sương cao chừng này, trên mọi đỉnh tường
 const COLORS: Array[String] = ["6aff7a", "b06aff", "ff9a2a", "ff4a4a"]
 const NAMES: Array[String] = ["Lục", "Tím", "Cam", "Đỏ"]
 const CORNERS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(0, 6), Vector2i(6, 0), Vector2i(6, 6)]
@@ -19,6 +23,7 @@ var open_down := {}                    ## Vector2i -> true nếu ô thông sang 
 
 var _rage := 0.0
 var _was := false
+var _lid := ShaderMaterial.new()
 var _touching := -1
 
 
@@ -27,7 +32,24 @@ func pips() -> int:
 
 
 func showing() -> bool:
-	return inside and phase == 0
+	return active
+
+
+func locked() -> bool:
+	return active
+
+
+## Vị trí người chơi trong khung phẳng của mê cung.
+func local() -> Vector3:
+	var d := p.global_position.normalized()
+	var k := ball() / d.dot(center)
+	return Vector3(d.dot(gate) * k, p.global_position.length() - ball(), d.dot(gate.cross(center).normalized()) * k)
+
+
+## Đang ở giữa các bức tường.
+func walled() -> bool:
+	var at := local()
+	return inside and maxf(absf(at.x), absf(at.z)) < EDGE and at.y < LID + 0.4
 
 
 ## Tâm một ô, trong khung phẳng của mê cung.
@@ -59,6 +81,7 @@ func make() -> void:
 		lp.blob(Vector3(3.5 * CELL, 4.1, s * CELL * 0.5), Vector3(0.55, 0.5, 0.55), "6b6474", 0.1, 7, 5)
 	warp(lp)
 	solid(lp, Transform3D())
+	_cover()
 	for i in range(3, 0, -1):
 		var k := rng.randi_range(0, i)
 		var t := order[i]
@@ -126,6 +149,40 @@ func _wall(lp: LowPoly, at: Vector3, across: bool) -> void:
 	lp.box(at + Vector3(0, tall + 0.05, 0), size * Vector3(1.0, 0.0, 1.0) + Vector3(0.12, 0.22, 0.12), "6b6474")
 	if lp.rng.randf() < 0.5:
 		lp.blob(at + Vector3(lp.rng.randf_range(-1.5, 1.5) if across else 0.0, 0.15, 0.0 if across else lp.rng.randf_range(-1.5, 1.5)), Vector3(0.9, 0.35, 0.6) if across else Vector3(0.6, 0.35, 0.9), "4c5a44", 0.2, 6, 4)
+
+
+## Tấm sương phủ ngang đỉnh tường, gợn như mây, mép rủ xuống phía ngoài; chỗ cửa vào thì không rủ.
+func _cover() -> void:
+	var lp := LowPoly.new(66)
+	var bumps := FastNoiseLite.new()
+	bumps.seed = 66
+	bumps.frequency = 0.11
+	var n := 34
+	var step := (EDGE + 1.7) * 2.0 / n
+	var at := func(i: int, j: int) -> Vector3:
+		var x := (i - n * 0.5) * step
+		var z := (j - n * 0.5) * step
+		var rim := i == 0 or j == 0 or i == n or j == n
+		var open := i > n - 3 and absf(z) < CELL * 0.5 + 0.9
+		var y := LID + 0.15 + 0.9 * (0.5 + 0.5 * bumps.get_noise_2d(x * 3.0, z * 3.0))
+		if rim:
+			y = LID if open else 1.9 + 0.5 * bumps.get_noise_2d(x * 9.0, z * 9.0)
+		return Vector3(x, y, z)
+	for i in n:
+		for j in n:
+			var a: Vector3 = at.call(i, j)
+			var b: Vector3 = at.call(i + 1, j)
+			var c: Vector3 = at.call(i, j + 1)
+			var d: Vector3 = at.call(i + 1, j + 1)
+			var under := (a + d) * 0.5 + Vector3.DOWN * 9.0
+			lp.tri(a, b, d, Color.WHITE, under)
+			lp.tri(a, d, c, Color.WHITE, under)
+	warp(lp)
+	_lid.shader = preload("res://Shaders/FogLid.gdshader")
+	var mi := _mesh(lp, self)
+	mi.name = "Lid"
+	mi.material_override = _lid
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _pumpkin(at: Vector3, i: int) -> Dictionary:
@@ -220,18 +277,32 @@ func order_text() -> String:
 
 func tick(delta: float) -> void:
 	_rage = maxf(_rage - delta, 0.0)
-	active = inside and phase == 0
+	_lid.set_shader_parameter("day", clampf(center.dot(planet.sun_dir) * 3.0 + 0.45, 0.0, 1.0))
+	_lid.set_shader_parameter("sun", planet.sun_dir)
+	var here := walled()
+	if phase == 0 and here and not _was and not _through_gate():
+		_put_out()
+		here = false
+	p.boxed = here
+	active = here and phase == 0
 	if phase == 1:
 		for g in ghosts:
 			g.node.visible = false
 		return
-	if inside and not _was:
-		say("MÊ CUNG HALLOWEEN", "Thắp bốn đèn bí ngô ở bốn góc theo thứ tự: %s. Bật đèn pin (V) chiếu vào ma thì chúng đứng im" % order_text(), 8.0)
+	if here and not _was:
+		say("MÊ CUNG HALLOWEEN", "Thắp bốn đèn bí ngô ở bốn góc theo thứ tự: %s. Bật đèn pin (V) chiếu vào ma thì chúng đứng im. Ra ngoài là đèn tắt hết" % order_text(), 8.0)
 		for i in ghosts.size():
 			ghosts[i].at = place(cell_at(Vector2i(1 + i, 3)))
 			ghosts[i].wait = 2.0 + i * 2.5
-	_was = inside
-	if not inside:
+	if _was and not here and lit > 0:
+		for i in 4:
+			_set_on(i, false)
+		lit = 0
+		Sound.play("lamp_out")
+		if not game.vitals.dead:
+			say("Ra khỏi mê cung, đèn tắt hết", "Vào lại từ cửa rồi thắp từ đèn đầu tiên", 4.0)
+	_was = here
+	if not here:
 		for g in ghosts:
 			g.node.visible = false
 		return
@@ -263,6 +334,20 @@ func tick(delta: float) -> void:
 	_haunt(delta)
 
 
+## Vừa bước vào giữa hai cột ở cửa, chứ không phải từ trên rơi xuống.
+func _through_gate() -> bool:
+	var at := local()
+	return at.x > EDGE - 3.0 and absf(at.z) < CELL * 0.5 and at.y < WALL
+
+
+func _put_out() -> void:
+	p.put(place(Vector3(EDGE + 3.0, 0.4, 0)))
+	p.look_toward(middle())
+	p.stun = 0.3
+	Sound.play("cloud_gone")
+	say("MÊ CUNG HALLOWEEN", "Phải đi vào bằng cửa, giữa hai cột đá", 4.0)
+
+
 func _haunt(delta: float) -> void:
 	alarm = "Lũ ma đang nổi giận!" if _rage > 0.0 else ""
 	for g in ghosts:
@@ -278,8 +363,12 @@ func _haunt(delta: float) -> void:
 		if not g.frozen:
 			var pace := (2.5 + 0.35 * lit + (1.6 if _rage > 0.0 else 0.0)) / ease_time()
 			g.at = (g.at + to.normalized() * minf(pace * delta, to.length())).normalized() * ball()
-		if not g.frozen and rng.randf() < delta * (0.6 if _rage > 0.0 else 0.28):
-			Sound.at("ghost", g.at)
+		# Không thấy được sau lưng, nên ma càng gần thì kêu càng dày và càng to, nghe là biết nó ở phía nào.
+		var close := smoothstep(16.0, 4.0, to.length())
+		if not g.frozen and rng.randf() < delta * ((0.6 if _rage > 0.0 else 0.28) + 0.9 * close):
+			Sound.at("ghost", g.at + up, 7.0 * close)
+		if not g.frozen and to.length() < 9.0:
+			game.hud.threat.feel(2 if to.length() < 4.5 else 1)
 		var hover: float = 0.25 + 0.18 * sin(time * 2.2 + g.at.x)
 		node.global_transform = Transform3D(Basis.looking_at(to.normalized() if to.length() > 0.1 else gate, up), g.at + up * hover)
 		node.get_node("Body").material_override.set_shader_parameter("glow_energy", 0.2 if g.frozen else 0.8 if _rage <= 0.0 else 1.5)

@@ -10,9 +10,9 @@ const STEPS := [
 	["Nhìn quanh và đi lại", "WASD để đi   ·   rê chuột để nhìn   ·   Shift để chạy"],
 	["Bay bằng hai tên lửa", "Space để nhảy   ·   đang trên không thì giữ Space để bay lên"],
 	["Tới chỗ câu", "Bay theo chữ chỉ đường tới %s   ·   thả Space để đáp nhẹ"],
-	["Quăng câu", "Giữ F lấy đà   ·   thả F để quăng ra xa"],
+	["Quăng câu", "Giữ chuột trái lấy đà   ·   thả chuột trái để quăng ra xa"],
 	["Chờ cá cắn", "Phao chìm hẳn là có thứ gì đó đã cắn câu"],
-	["Giằng co", "Bấm Q W E R đúng lúc vòng ngoài khép lại, theo nhịp nhạc   ·   cung vàng thì giữ"],
+	["Giằng co", "Bấm Q W E R đúng lúc vòng ngoài khép lại, theo nhịp nhạc   ·   nốt tím to thì giữ   ·   cuối trận bấm Space liên tục"],
 	["Găng có bảy ổ, còn thiếu bảy huy hiệu", "Câu đủ các loài của một hành tinh là được huy hiệu   ·   G gọi tàu   ·   Giữ G lấy đồ trong nhẫn   ·   J sổ tay   ·   M bản đồ"],
 ]
 

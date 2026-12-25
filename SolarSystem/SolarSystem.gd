@@ -15,10 +15,13 @@ var ears := Soundscape.new()
 var clips := Clips.new()
 var chronicle := Chronicle.new()
 var wheel := RingWheel.new()
+var flasks := RingWheel.new()  ## vòng chọn ba bình thuốc, phím ~
 var shots := PhotoCam.new()
 var touch := Touch.new()
 var nest := SpiderNest.new()  ## ổ nhện ở hành tinh Bùn
 var ride := Ride.new()  ## cưỡi sâu cát, trượt tuyết
+var errands := Errands.new()  ## việc dân làng nhờ
+var talk := TalkBox.new()  ## hộp thoại với dân làng và dòng việc đang nhận
 var calm_beasts := false  ## thú dữ không tấn công (bảng admin)
 
 var _thread: Thread
@@ -43,6 +46,7 @@ func _ready() -> void:
 	Progress.changed.connect(_place_far)
 	planet = Planet.create(FIRST)
 	add_child(planet)
+	Progress.at_home = true
 	orbit.setup(planet.spawn_dir)
 	ship.setup(self)
 	player.ship = ship
@@ -75,11 +79,18 @@ func _ready() -> void:
 	nest.setup(self)
 	add_child(ride)
 	ride.setup(self)
+	add_child(errands)
+	errands.setup(self)
+	add_child(talk)
+	talk.setup(self)
 	add_child(shots)
 	shots.setup(self)
 	add_child(wheel)
 	wheel.setup(self)
+	add_child(flasks)
+	flasks.setup(self, true)
 	teach()
+	_tell_moved()
 	if Film.on and not Progress.intro:
 		_open_film()
 
@@ -93,6 +104,17 @@ func teach() -> void:
 	add_child(lesson)
 	lesson.setup(self)
 	hud.hide_help()  # khỏi chồng lên nhau
+
+
+## File lưu trước bản 1.1 có nhiều đồ hơn chín ô: báo cho người chơi biết phần dư ở đâu.
+func _tell_moved() -> void:
+	if Progress.moved == 0:
+		return
+	var n := Progress.moved
+	Progress.moved = 0
+	Progress.save_game()
+	await get_tree().create_timer(2.0, false).timeout
+	events.fx.say("TÚI GIỜ CÓ CHÍN Ô", "%d món dư đã nằm trong rương cạnh cửa hàng ở Verdant, không mất món nào" % n, 9.0)
 
 
 ## Lượt chơi mới: phim mở đầu, rồi chú mèo tỉnh dậy ở chỗ xuất phát.
@@ -155,12 +177,19 @@ func temperature_at(pos: Vector3) -> float:
 	var ground: float = lerpf(planet.data.temp[0], planet.data.temp[1], sunny) - clampf(high, 0.0, 135.0) * 0.12
 	var to_sun := pos.distance_to(orbit.sun_position) - orbit.sun.size
 	var vacuum := -150.0 + 620.0 * exp(-maxf(to_sun, 0.0) / 2600.0)
+	if planet.village:
+		ground = lerpf(ground, Village.COSY, planet.village.warm_at(pos, ground))
 	return lerpf(ground, vacuum, smoothstep(90.0, 420.0, high))
+
+
+## Đang ở trong làng hoặc trong một căn nhà: thú dữ và bão không tới.
+func safe_place() -> bool:
+	return planet.village != null and (planet.village.inside(player.global_position) or planet.village.shelter > 0.5)
 
 
 ## Chỗ đang theo dõi trên bản đồ lớn nếu nó ở hành tinh này: {name, dir}.
 func goal_here() -> Dictionary:
-	if Progress.goal.get("planet", "") != planet.planet_id:
+	if Progress.goal.get("planet", "") != planet.planet_id or not Progress.goal.has("at"):
 		return {}
 	return {name = Progress.goal.name, dir = BigMap._dir_of(Progress.goal.at)}
 
@@ -199,9 +228,19 @@ func edge_near(pos: Vector3) -> float:
 	return smoothstep(EDGE - 1800.0, EDGE, pos.distance_to(orbit.sun_position))
 
 
-## Đang đứng trước quầy và rảnh tay để mua bán.
+## Đang đứng trước quầy và rảnh tay để mua bán: cửa hàng ở Verdant hoặc quầy nhỏ trong làng.
 func shop_open() -> bool:
-	return planet.shop != null and _idle() and planet.shop.in_reach(player.global_position)
+	return stall_open() or planet.shop != null and _idle() and planet.shop.in_reach(player.global_position) and not stash_open()
+
+
+## Đang đứng trước quầy nhỏ của một ngôi làng.
+func stall_open() -> bool:
+	return planet.village != null and _idle() and not talk.on and planet.village.at_stall(player.global_position)
+
+
+## Đang đứng sát rương đồ cạnh cửa hàng.
+func stash_open() -> bool:
+	return planet.shop != null and _idle() and planet.shop.stash.in_reach(player.global_position)
 
 
 ## Đang đứng trước tủ đồ trên đảo mây. Tàu đang chờ thì phím F dành cho tàu.
@@ -210,8 +249,28 @@ func closet_open() -> bool:
 	return island != null and _idle() and ship.state == Ship.State.STOWED and island.by_closet(player.global_position)
 
 
+## Phím Q: đánh dấu chỗ đang đứng lên bản đồ lớn.
+func mark_here() -> void:
+	var map: BigMap = $PauseMenu.map
+	var here := player.global_position.normalized()
+	var pins: Array = Progress.pins.get(planet.planet_id, [])
+	for i in pins.size():
+		if BigMap._dir_of(pins[i]).distance_to(here) * planet.radius < 4.0:
+			player.say("Chỗ này đã có dấu %d rồi" % (i + 1))
+			return
+	if map.add_pin(here):
+		player.say("Đã đặt dấu %d ở đây. Bấm M để xem bản đồ" % Progress.pins[planet.planet_id].size())
+	else:
+		player.say("Hành tinh này đã đủ %d dấu. Bấm M để xoá bớt" % BigMap.PINS)
+
+
 func _idle() -> bool:
 	return not vitals.dead and not vitals.safe() and not player.fishing.busy() and player.mode == Player.Mode.WALK and player.stun <= 0.0
+
+
+## Đang chơi một khu khó hay kịch bản có luật riêng: không gọi tàu, không lên tàu được.
+func trial() -> bool:
+	return planet.zone.showing() or planet.secret.locked()
 
 
 func is_loading() -> bool:
@@ -292,8 +351,10 @@ func enter(next: Planet) -> void:
 	old.queue_free()
 	planet = next
 	add_child(planet)
+	Progress.at_home = planet.planet_id == FIRST
 	planet.wake(self)
 	player.no_fly = false
+	player.boxed = false
 	player.planet = planet
 	player.global_position -= shift
 	ship.global_position -= shift

@@ -35,6 +35,7 @@ func _ready() -> void:
 	_head(left, "Điều khiển")
 	_slide(left, "sensitivity", "Độ nhạy chuột", 0.5, 8.0, 0.1)
 	_switch(left, "calm", "Giảm rung lắc và chớp sáng")
+	_switch(left, "hold_mash", "Giữ Space thay cho bấm liên tục")
 	var right := _column(columns)
 	_head(right, "Ánh sáng và màu")
 	_slide(right, "bright", "Độ sáng", 0.6, 1.6)

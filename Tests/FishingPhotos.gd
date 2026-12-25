@@ -45,12 +45,15 @@ func _ready() -> void:
 	f._hook()
 	await get_tree().create_timer(0.6).timeout
 	Angler.play(f, 0.9)
-	for kind: String in ["tap", "hold", "mash"]:
+	for kind: String in ["tap", "hold"]:
 		for i in 900:
 			if f.state != Fishing.State.REEL or not f.notes.is_empty() and f.notes[0].kind == kind and f.notes[0].age > 0.45:
 				break
 			await get_tree().process_frame
 		await _shot("g_" + kind, 0.35)
+	while f.state == Fishing.State.REEL and f.haul < 0.6:
+		await get_tree().process_frame
+	await _shot("g_space", 0.1)
 	f.fish = FishCatalog.LAST
 	f._clear_trophy()
 	f._hook()

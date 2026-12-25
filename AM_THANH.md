@@ -1,6 +1,6 @@
 # Danh sách âm thanh cho Fishing Angler
 
-Đã tải đủ 17 bản nhạc và 52 tệp tiếng động, cắt gọt thành 335 tiếng ngắn trong `Audio/sfx` và 17 bài trong `Audio/music`, thêm 4 bài giằng co tự soạn. Bảng tiếng nào dùng tệp nào nằm trong `Audio/SoundBank.gd`; muốn đổi to nhỏ thì sửa số `db` ở đó.
+Đã tải đủ 17 bản nhạc và 52 tệp tiếng động, cắt gọt thành 362 tiếng ngắn (tính cả tiếng tự tạo) trong `Audio/sfx` và 17 bài trong `Audio/music`, thêm 4 bài giằng co tự soạn. Bảng tiếng nào dùng tệp nào nằm trong `Audio/SoundBank.gd`; muốn đổi to nhỏ thì sửa số `db` ở đó.
 
 - **Giấy phép:** trang của mọi tệp đều ghi CC0, tức là dùng tự do, kể cả bán game, không bắt buộc ghi tên. Bản N5 và T9 còn có giấy phép khác để chọn; ta chọn CC0. Game có trang Ghi công đủ tên tác giả ở màn hình chính.
 - **Nguồn:** tất cả lấy từ OpenGameArt. Bấm tên tệp để mở trang và nghe thử.
@@ -99,13 +99,16 @@
 | Cá mập: lượn gần, táp | T8, T3 | Có nhịp trầm dồn dần khi nó tới gần (tự tạo) |
 | Bọ cạp, thằn lằn magma | T3 |  |
 | Quạ | T2 |  |
+| Dân làng nói: cừu, cánh cụt, lạc đà, quạ | T2, T20 | Dùng chung tiếng với con vật ngoài đồng |
+| Dân làng nói: robot, thằn lằn, rùa | Tự tạo | Bíp bo mềm, tặc lưỡi, tiếng ừm trầm |
+| Đồ trong làng: cửa gỗ, cửa sắt, rèm vải, mành sậy, gõ cửa, chuông, cồng, đe, tù và, khung dệt, cờ lê, hơi nước, dây thừng | Tự tạo | Cửa làm bằng gì thì kêu tiếng ấy |
 | Cá voi: hát, phun nước | Tự tạo, T8 | Nghe được từ rất xa |
 | Robot gác: đi tuần, phát hiện, bắn | T6 |  |
 | Sâu cát: rung đất, trồi lên, lặn xuống | T49, T3, tự tạo | Rung nghe trước khi thấy |
 | Kiến sư tử: kẹp càng, giằng | T1, T3 |  |
 | Rồng Ngủ: ngáy, cựa mình, gầm, phun lửa | T2, T3, T38 |  |
 | Kraken: gầm, quật vòi | T3, T8, T49 |  |
-| Vòng đỏ báo trước đòn đánh | Tự tạo | Mọi con dùng chung để quen tai |
+| Cảnh báo chung khi có con vật sắp đánh | Tự tạo | Một tiếng ngắn, mọi con dùng chung |
 
 ### 6. Khu khó
 
@@ -279,11 +282,12 @@
 | Bấm trượt | Nốt trầm, tắt nhanh |
 | Cuộn dây | Chuỗi tiếng tách, nhịp theo lực kéo |
 | Vung cần | Tiếng gió quét ngắn |
-| Vòng đỏ báo đòn | Nhịp bíp dồn dần tới lúc đánh |
+| Vòng đỏ của sét, đá, bom lửa | Nhịp bíp dồn dần tới lúc rơi |
 | Vòng điều nhiệt | Bíp hai nốt |
 | Đai tên lửa | Tiếng phụt, đổi giọng theo mức |
 | Rung đất | Tiếng trầm dưới 60 Hz |
 | Nhịp cá mập, thanh tiếng động | Hai nốt trầm lặp, nhanh dần |
+| Cửa, chuông, đồ nghề trong làng | Tiếng ồn lọc theo chất liệu; chuông, cồng, đe là vài nốt lệch nhau tắt dần. Chưa ai nghe thử |
 | Hố đen | Âm trầm trượt xuống kèm tiếng hút ngược |
 | Nhẫn, luồng sáng | Âm ngân rung nhẹ |
 | Tín hiệu vô tuyến | Bíp kèm tiếng rè |

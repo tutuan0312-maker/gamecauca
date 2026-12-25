@@ -2,16 +2,18 @@ class_name HardZone
 extends Site
 ## Khu khó, mỗi hành tinh một khu. Luật chung: thắp ba cột đèn theo thứ tự rồi bấm F mở rương ở giữa.
 ## Trong khu đai tên lửa bị khoá, phải tự đi và nhảy. Rơi hay trượt thì mất máu
-## và quay lại cột đèn vừa thắp. Mở rương xong thì khu yên lại một lúc.
+## và quay lại cột đèn vừa thắp. Tự bước ra khỏi vòng thì đèn tắt hết, và chỉ vào lại được bằng lối vào.
+## Mở rương xong thì khu yên lại một lúc.
 
+## wide: bán kính vòng thử thách, mét.
 const INFO := {
-	"goc": {name = "Stormcloud Isle", hint = "Mây tan dưới chân, sét đánh vào vòng đỏ, gió đẩy khi đang nhảy", wide = 36.0},
-	"cat": {name = "Worm Gulch", hint = "Chạy nhảy trên cát là gọi sâu cát. Đi bộ thôi, đứng trên đá thì an toàn", wide = 37.0},
+	"goc": {name = "Stormcloud Isle", hint = "Mây tan dưới chân, sét đánh vào vòng đỏ, gió đẩy khi đang nhảy", wide = 35.5},
+	"cat": {name = "Worm Gulch", hint = "Chạy nhảy trên cát là gọi sâu cát. Đi bộ thôi, đứng trên đá thì an toàn", wide = 35.5},
 	"bun": {name = "Snoozing Croc Marsh", hint = "Tai chúng rất thính. Đi thật khẽ, đừng chạy nhảy hay giẫm cành khô", wide = 34.0},
-	"tau": {name = "Engine Heart", hint = "Nhảy qua tia đỏ dưới chân, đừng để tia tím trên cao quét trúng", wide = 31.0},
-	"nuoc": {name = "Eye of the Storm", hint = "Lá sen chìm khi đứng lâu, lá vàng chìm nhanh hơn. Dưới nước có đàn cá mập", wide = 36.0},
-	"bang": {name = "Crackle Lake", hint = "Tảng băng nào giẫm lên cũng vỡ, tảng sẫm màu vỡ ngay", wide = 32.0},
-	"lua": {name = "The Crater's Maw", hint = "Dung nham dâng lên từng đợt. Chỉ các trụ có đèn là đủ cao", wide = 26.0},
+	"tau": {name = "Engine Heart", hint = "Nhảy qua tia đỏ dưới chân, đừng để tia tím trên cao quét trúng", wide = EngineCore.LONG},
+	"nuoc": {name = "Eye of the Storm", hint = "Lá sen chìm khi đứng lâu, lá vàng chìm nhanh hơn. Dưới nước có đàn cá mập", wide = 33.2},
+	"bang": {name = "Crackle Lake", hint = "Tảng băng nào giẫm lên cũng vỡ, tảng sẫm màu vỡ ngay", wide = TerrainShape.LAKE + 0.5},
+	"lua": {name = "The Crater's Maw", hint = "Dung nham dâng lên từng đợt. Chỉ các trụ có đèn là đủ cao", wide = 24.5},
 }
 const DONE := Color("4dff8a")   ## đèn đã thắp
 const TODO := Color("ff4a3a")   ## đèn phải tới
@@ -19,6 +21,7 @@ const AGAIN := 180.0    ## rương đầy lại sau chừng này giây, tính th
 const FIRST_PRIZE := 200
 const NEXT_PRIZE := 60
 const NEAR := 280.0     ## xa hơn thì khu nằm im
+const DOOR := 7.0       ## lối vào rộng chừng này mét về mỗi bên
 
 var opened := false
 var calm := false          ## tắt mọi mối nguy (bài kiểm tra)
@@ -28,6 +31,8 @@ var safe := Vector3.ZERO            ## rơi thì quay lại đây
 
 var _entry := Vector3.ZERO
 var _came := 0.0           ## lúc bước vào khu
+var _hinted := -99.0       ## lúc hiện lời dặn gần nhất
+var _lost := 0.0           ## >0: vừa mất đèn, cả ba cột đang chớp đỏ
 
 
 static func create(id: String) -> HardZone:
@@ -75,11 +80,18 @@ func tick(_delta: float) -> void:
 
 ## Người chơi đang ở trong khu không (chưa tính độ cao riêng của từng khu).
 func holds(pos: Vector3) -> bool:
-	return pos.normalized().distance_to(center) * ball() < info.wide and absf(high(pos)) < 15.0
+	return pos.dot(center) > 0.0 and reach(pos) < info.wide and absf(high(pos)) < 15.0
 
 
+## Đang chơi: đai tên lửa bị khoá, tàu không gọi được.
 func showing() -> bool:
 	return inside and not opened
+
+
+## Vừa bước qua vòng đúng ở lối vào, chứ không phải từ trên trời hay từ phía khác.
+func through_gate() -> bool:
+	var at := polar(p.global_position)
+	return reach(p.global_position) > info.wide - 4.0 and absf(wrapf(at.x - polar(_entry).x, -PI, PI)) * at.y < DOOR and high(p.global_position) < high(_entry) + 6.0
 
 
 func pips() -> int:
@@ -103,21 +115,52 @@ func _process(delta: float) -> void:
 	visible = far < NEAR + 120.0
 	var was := inside
 	inside = far < NEAR and not game.vitals.safe() and not game.vitals.dead and holds(p.global_position)
+	if not opened:
+		if inside and not was and not through_gate():
+			_send_to_gate()
+		elif was and not inside:
+			_leave()
 	p.no_fly = inside and not opened
 	if inside and not was:
 		_came = time
-	if inside and not was and not opened:
-		Sound.play("zone_in")
-		game.events.fx.say(info.name.to_upper(), info.hint + ". Thắp đủ ba cột đèn thì rương ở giữa mở khoá", 6.5)
+		if not opened:
+			_welcome()
 	roam(delta)
 	if far > NEAR:
 		return
-	if not inside and far > info.wide + 30.0 and (lit > 0 or opened and rest() <= 0.0):
+	if not inside and opened and rest() <= 0.0:
 		reset()
 	tick(delta)
 	_step_common(delta)
 	_watch()
+	_lost = maxf(_lost - delta, 0.0)
 	_draw_lights()
+
+
+func _welcome() -> void:
+	if time - _hinted < 25.0:
+		return
+	_hinted = time
+	Sound.play("zone_in")
+	game.events.fx.say(info.name.to_upper(), info.hint + ". Thắp đủ ba cột đèn thì rương ở giữa mở khoá. Ra khỏi vòng là đèn tắt hết", 7.5)
+
+
+func _send_to_gate() -> void:
+	inside = false
+	p.put(gate_point())
+	p.look_toward(middle())
+	p.stun = 0.3
+	Sound.play("cloud_gone")
+	game.events.fx.say(info.name.to_upper(), "Phải đi vào từ lối vào này", 4.0)
+
+
+## Vừa ra khỏi vòng, dù tự bước ra hay bị đánh văng ra: mất hết đèn.
+func _leave() -> void:
+	var had := lit
+	reset()
+	if had > 0 and not game.vitals.dead:
+		_lost = 1.5
+		game.events.fx.say("Ra khỏi vòng, đèn tắt hết", "Vào lại từ lối vào rồi thắp từ đèn đầu tiên", 4.0)
 
 
 func reset() -> void:
@@ -188,12 +231,13 @@ func open_chest() -> void:
 	var prize := FIRST_PRIZE if first else NEXT_PRIZE
 	Progress.zones[id] = int(Progress.zones.get(id, 0)) + 1
 	Progress.gemi += prize
+	var over := 0
 	if first:
 		for item: String in ["health", "cloak"]:
-			Progress.items[item] = Progress.item_count(item) + 1
+			over += Progress.give(item, 1)
 	Progress.save_game()
 	Progress.changed.emit()
-	game.events.fx.say("ĐÃ VƯỢT QUA %s!" % info.name.to_upper(), "+%d gemi%s   ·   %d / %d khu khó" % [prize, ", 1 bình máu, 1 thuốc che giấu" if first else "", Progress.zones.size(), INFO.size()], 7.0)
+	game.events.fx.say("ĐÃ VƯỢT QUA %s!" % info.name.to_upper(), "+%d gemi%s   ·   %d / %d khu khó" % [prize, ", 1 bình máu, 1 thuốc che giấu%s" % (" (túi đầy, đã vào rương)" if over > 0 else "") if first else "", Progress.zones.size(), INFO.size()], 7.0)
 
 
 func add_lamp(at: Vector3) -> void:
@@ -248,10 +292,10 @@ func _draw_lights() -> void:
 	for i in lamps.size():
 		var on := i < lit
 		var next := i == lit and not opened
-		var tone := DONE if on else TODO if next else Color("6a6478")
+		var tone := DONE if on else TODO if next or _lost > 0.0 else Color("6a6478")
 		lamps[i].orb.set_shader_parameter("tint", tone)
 		lamps[i].orb.set_shader_parameter("glow_color", tone)
-		lamps[i].orb.set_shader_parameter("glow_energy", 1.8 if on else 1.4 * beat if next else 0.0)
+		lamps[i].orb.set_shader_parameter("glow_energy", 1.8 if on else 3.0 * float(fmod(_lost, 0.3) > 0.12) if _lost > 0.0 else 1.4 * beat if next else 0.0)
 		lamps[i].beam.albedo_color = Color(tone, 0.10 if on else 0.42 * beat if next else 0.0)
 	var ready := lit == lamps.size()
 	chest.lid.rotation.x = lerpf(chest.lid.rotation.x, 1.9 if opened else 0.0, 0.08)

@@ -17,6 +17,7 @@ func _ready() -> void:
 	await _wait(0.5)
 	game.enter(Planet.create("bun"))
 	await _wait(0.5)
+	game.vitals.cloak = 9999.0  # không tàng hình thì cá sấu canh hồ ngắt câu, xem BeastChecks
 	var pl := game.planet
 	var shape := pl.shape
 	# Vũng tách biệt: bờ khô bao kín bốn phía.

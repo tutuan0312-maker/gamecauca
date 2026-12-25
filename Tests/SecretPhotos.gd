@@ -79,6 +79,13 @@ func _cat() -> void:
 		s.faces[i] = PharaohTomb.RIGHT[i]
 	await _shot("s_cat_4", 0.7)
 	await _shot("s_cat_5", 1.2)
+	_hush()
+	_stand(s.frame() * Vector3(2.0, 0.3, 2.5), s.frame() * Vector3(12.0, 1.0, 0.0), 0.0)
+	await _shot("s_cat_cua_ra", 0.8)
+	_stand(s.frame() * Vector3(10.0, 0.3, 0.0), s.frame() * Vector3(18.0, 1.0, 0.0), 0.0)
+	await _shot("s_cat_hanh_lang", 0.6)
+	_stand(s.frame() * Vector3(-8.2, 0.3, -8.2), s.frame() * Vector3(-8.6, 1.0, -9.0), 0.0)
+	await _shot("s_cat_goc_tuong", 0.6)
 
 
 func _bang() -> void:
@@ -127,23 +134,59 @@ func _nuoc() -> void:
 
 func _bun() -> void:
 	var t: PumpkinMaze = s
-	game.orbit.set_local_time(s.center, 180.0)
-	_float(s.spot(0.0, 42.0, 26.0), s.middle(), -0.5)
-	await _shot("s_bun_1", 1.0)
-	_stand(t.place(Vector3(3.5 * PumpkinMaze.CELL + 7.0, 0.0, 2.0)), t.place(Vector3(3.5 * PumpkinMaze.CELL, 0, 0)), 0.0)
-	await _shot("s_bun_2", 1.0)
-	_stand(t.place(t.cell_at(Vector2i(6, 3))), t.place(t.cell_at(Vector2i(5, 3))), -0.05)
+	# Từ trên cao và từ trong nhìn lên, ban ngày rồi ban đêm: ở trên không được thấy lối đi, ở trong phải thấy trời.
+	for i in 2:
+		var when: String = ["ngay", "dem"][i]
+		game.orbit.set_local_time(s.center, 40.0 + 140.0 * i)
+		for one: Array in [["doc", s.spot(0.0, 2.0, 46.0), -1.45], ["cheo", s.spot(0.4, 46.0, 24.0), -0.45], ["sat", s.spot(0.4, 24.0, 7.0), -0.25], ["cua", s.spot(0.05, 27.0, 5.5), -0.2]]:
+			_float(one[1], s.middle(), one[2])
+			await _shot("s_bun_%s_%s" % [one[0], when], 1.0)
+		p.first_person = true
+		_float(s.spot(0.4, 60.0, 34.0), s.middle(), -0.5)
+		Input.action_press("zoom")
+		await _shot("s_bun_ong_nhom_%s" % when, 1.0)
+		Input.action_release("zoom")
+		p.first_person = false
+		_stand(t.place(Vector3(PumpkinMaze.EDGE + 6.0, 0.0, 1.0)), t.place(Vector3(PumpkinMaze.EDGE, 0, 0)), 0.0)
+		await _shot("s_bun_loi_vao_%s" % when, 1.0)
+		await _in_maze(Vector2i(6, 3), t.place(t.cell_at(Vector2i(5, 3))), -0.02)
+		await _shot("s_bun_trong_%s" % when, 1.0)
+		p._pitch = 0.75
+		await _shot("s_bun_troi_%s" % when, 0.6)
+		_stand(t.place(Vector3(PumpkinMaze.EDGE + 6.0, 0.0, 1.0)), s.middle())
+		await get_tree().create_timer(0.3).timeout
+	await _in_maze(Vector2i(6, 3), t.place(t.cell_at(Vector2i(5, 3))), -0.05)
 	p._torch.on = true
-	await get_tree().create_timer(0.4).timeout
 	_hush()
 	t.ghosts[0].at = p.global_position + p._forward * 6.0
 	t.ghosts[0].wait = 0.0
-	await _shot("s_bun_3", 0.6)
+	await _shot("s_bun_ma", 0.6)
 	var k: int = t.order[0]
 	_stand(t.pumpkins[k].at + (s.middle() - t.pumpkins[k].at).normalized() * 3.6, t.pumpkins[k].at, -0.06)
 	t._set_on(k, true)
 	p._torch.on = false
-	await _shot("s_bun_4", 0.8)
+	await _shot("s_bun_bi_ngo", 0.8)
+	# Ngồi trong tàu bay ngang qua.
+	_float(s.spot(0.4, 40.0, 20.0), s.middle(), -0.4)
+	p.piloting = true
+	game.ship.state = Ship.State.FLYING
+	game.ship.show()
+	game.ship.model.scale = Vector3.ONE
+	game.ship.global_transform = Transform3D(Basis.looking_at((s.middle() - p.global_position).normalized(), s.center), p.global_position)
+	game.ship._look = game.ship.global_basis
+	game.ship._cam = game.ship._look
+	await _shot("s_bun_tau", 0.6)
+	game.ship.stow()
+
+
+## Đi vào mê cung qua cửa rồi đứng ở ô c.
+func _in_maze(c: Vector2i, to: Vector3, pitch: float) -> void:
+	var t: PumpkinMaze = s
+	_stand(t.place(Vector3(PumpkinMaze.EDGE - 0.8, 0.0, 0)), s.middle())
+	await get_tree().create_timer(0.2).timeout
+	_stand(t.place(t.cell_at(c)), to, pitch)
+	await get_tree().create_timer(1.0).timeout
+	_hush()
 
 
 func _lua() -> void:

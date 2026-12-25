@@ -3,6 +3,7 @@ extends Secret
 ## Hành tinh Lửa: con rồng ngủ cuộn tròn. Nó ngáy thì bước, nó nín thở thì đứng im; lấy đủ ba chiếc vảy.
 ## Lấy xong hoặc làm ồn quá thì nó tỉnh, phải chạy ra xa giữa những cầu lửa.
 
+const FLY := 0.75       ## cầu lửa bay bao nhiêu giây
 const FREE := 47.0      ## chạy xa tổ chừng này mét là thoát
 const SPOTS: Array[Vector2] = [Vector2(318.0, 11.4), Vector2(25.0, 12.9), Vector2(350.0, 2.4)]  ## [góc độ, cách tâm]: ở chóp đuôi, sát mũi, giữa vòng cuộn
 const NECK := Vector3(1.6, 1.6, -6.2)   ## chỗ cổ mọc ra
@@ -103,6 +104,7 @@ func make() -> void:
 	_smoke.setup(60, Color(0.55, 0.50, 0.52, 0.6))
 	add_child(_fire)
 	_fire.setup(140, Color("ff8a3a"), 1.6)
+	_mark.quiet = true
 	cry = "fire_fly"
 	crash = "fire_hit"
 	var ball_lp := LowPoly.new(98)
@@ -170,6 +172,10 @@ func tick(delta: float) -> void:
 	_breathe(delta)
 
 
+func locked() -> bool:
+	return active
+
+
 func _sneak(delta: float) -> void:
 	active = inside
 	meter_name = "Tỉnh giấc"
@@ -182,6 +188,8 @@ func _sneak(delta: float) -> void:
 	p.no_fly = true
 	if not _told:
 		_told = true
+		if high(p.global_position) > 6.0:
+			meter = 2.0  # rơi từ trên trời xuống ngay cạnh nó
 		say("RỒNG NGỦ", "Lấy ba chiếc vảy sáng. Nó ngáy thì đi khẽ, nó nín thở thì đứng im", 6.0)
 	_t += delta
 	if _t > _long:
@@ -234,6 +242,8 @@ func _flee(delta: float) -> void:
 	var gone := polar(p.global_position).y
 	alarm = "Chạy xa thêm %d m" % maxi(ceili(FREE - gone), 0)
 	bombard(delta, 1.15, 2.5)
+	if inside:
+		game.hud.threat.feel(1 if _shell.is_empty() else 2)
 	if game.vitals.dead:
 		phase = 0
 		active = false
@@ -279,13 +289,12 @@ func _breathe(delta: float) -> void:
 	_fire.step(delta, 1.0)
 
 
-## Cầu lửa bay từ miệng rồng tới vòng đỏ.
+## Lửa gom lại trong miệng rồng, to dần, rồi bay tới chỗ người chơi vừa đứng.
 func fall_look(_k: float, up: Vector3) -> void:
-	var fly := clampf((_shell.t - _shell.warn + 0.7) / 0.7, 0.0, 1.0)
-	_shot.visible = fly > 0.0
-	if not _shot.visible:
-		return
+	var fly := clampf((_shell.t - _shell.warn + FLY) / FLY, 0.0, 1.0)
 	var from := _head.global_transform * Vector3(0, 0, -2.6)
+	_shot.visible = true
+	_shot.scale = Vector3.ONE * lerpf(0.25, 1.0, clampf(_shell.t / (_shell.warn - FLY), 0.0, 1.0))
 	_shot.global_position = from.lerp(_mark.center, fly) + up * sin(fly * PI) * 5.0
 	_fire.emit(_shot.global_position, Vector3.ZERO, 0.7, 0.45)
 

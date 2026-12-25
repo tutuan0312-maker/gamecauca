@@ -32,6 +32,16 @@ const ARENA := 34.0 ## bán kính khu khó, mét
 const YARD := 26.0  ## bán kính khoảng đất phẳng của kịch bản ẩn, mét
 const LAKE := 25.0  ## bán kính hồ băng nứt trong khu khó ở Hành tinh Băng
 
+const VILLAGE := 30.0  ## bán kính làng, mét
+const SPOT := 5.5      ## bán kính nền của một điểm nhỏ (chòi, giếng, tháp canh...), mét
+
+var village := Vector3.ZERO      ## tâm làng; ZERO nếu hành tinh chưa có làng, xem Village/Village.gd
+var village_level := 3.0         ## độ cao chỗ đứng trong làng: mặt đất, mặt sàn gỗ hoặc mặt bè
+var village_ground := 3.0        ## độ cao mặt đất trong làng, thấp hơn chỗ đứng nếu làng dựng trên sàn
+var village_tone := Color(0, 0, 0, 0)  ## màu nền làng, trong suốt là giữ màu đất cũ
+var decks: Array[Dictionary] = []  ## {a, b, half, top}: sàn gỗ hoặc bè đi lại được, dải từ a tới b rộng 2 * half
+var village_front := Vector3.ZERO  ## hướng từ tâm làng ra cổng, nằm ngang mặt đất
+var spots: Array[Dictionary] = []  ## {dir, level}: các điểm nhỏ
 var holes := PackedVector3Array()  ## tâm các lỗ câu ở Hành tinh Băng
 var gale := Vector3.ZERO  ## tâm vùng bão ở Hành tinh Nước, chỗ riêng của Cá Kiếm Bão
 var pool := Vector3.ZERO  ## tâm vùng câu riêng, nơi chỉ có một loài; ZERO nếu không có (Verdant)
@@ -191,12 +201,32 @@ func _crag(dir: Vector3, h: float, amount: float) -> float:
 	return lerpf(h, maxf(step, h * 0.35), amount * smoothstep(2.0, 9.0, h))
 
 
+## Độ cao chỗ đứng: mặt đất, hoặc mặt sàn nếu có sàn ở trên.
 func height(dir: Vector3) -> float:
+	return maxf(ground(dir), deck_top(dir)) if not decks.is_empty() else ground(dir)
+
+
+## Mặt sàn của làng tại một hướng, -INF nếu không có sàn.
+func deck_top(dir: Vector3) -> float:
+	if dir.distance_to(village) * radius > VILLAGE + 6.0 and not in_spot(dir, 1.0):
+		return -INF
+	for d in decks:
+		var way: Vector3 = d.b - d.a
+		var t := clampf((dir - d.a).dot(way) / maxf(way.length_squared(), 1e-9), 0.0, 1.0)
+		if dir.distance_to(d.a + way * t) * radius < d.half:
+			return d.top
+	return -INF
+
+
+## Độ cao mặt đất, không tính sàn của làng.
+func ground(dir: Vector3) -> float:
 	var h := raw_height(dir)
 	if arena != Vector3.ZERO and _style != "ocean":
 		h = _shape_arena(dir, h)
 	if yard != Vector3.ZERO:
 		h = _shape_yard(dir, h)
+	if village != Vector3.ZERO and _style != "ocean":
+		h = _shape_village(dir, h)
 	if _style == "ice":
 		return h
 	if pool != Vector3.ZERO and _style != "ocean":
@@ -228,6 +258,21 @@ func _shape_yard(dir: Vector3, h: float) -> float:
 	return lerpf(yard_level, h, smoothstep(YARD + 1.0, YARD + 17.0, dir.distance_to(yard) * radius))
 
 
+## Nền làng và nền các điểm nhỏ. Chúng cách xa mọi chỗ khác nên không làm chỗ nào khác xê dịch.
+func _shape_village(dir: Vector3, h: float) -> float:
+	var away := dir.distance_to(village) * radius
+	if away < VILLAGE + 17.0:
+		var flat := village_ground
+		if _style == "swamp":
+			flat += maxf(_hills.get_noise_3dv(dir * 4.0), -0.05) * 0.55  # vài mô bùn nhô lên giữa vũng nước nông
+		return lerpf(flat, h, smoothstep(VILLAGE + 1.0, VILLAGE + 17.0, away))
+	for s in spots:
+		away = dir.distance_to(s.dir) * radius
+		if away < SPOT + 9.0:
+			return lerpf(s.level, h, smoothstep(SPOT + 0.5, SPOT + 9.0, away))
+	return h
+
+
 ## Nền khu khó: san phẳng rồi tạo dáng riêng cho từng hành tinh.
 func _shape_arena(dir: Vector3, h: float) -> float:
 	var away := dir.distance_to(arena) * radius
@@ -256,9 +301,28 @@ func in_arena(dir: Vector3, margin: float) -> bool:
 	return arena != Vector3.ZERO and dir.distance_to(arena) * radius < ARENA + margin
 
 
-## Đất dành riêng (vùng câu riêng, khu khó): cây, đá, thú và chỗ xuất phát không đặt vào đây.
+## Đất dành riêng (vùng câu riêng, khu khó, làng): cây, đá, thú và chỗ xuất phát không đặt vào đây.
 func reserved(dir: Vector3, margin: float) -> bool:
-	return in_pool(dir, margin) or in_gale(dir, margin + 5.0) or in_arena(dir, margin) or in_yard(dir, margin)
+	return in_pool(dir, margin) or in_gale(dir, margin + 5.0) or in_arena(dir, margin) or in_yard(dir, margin) or in_village(dir, margin) or in_spot(dir, margin)
+
+
+func in_village(dir: Vector3, margin: float) -> bool:
+	return village != Vector3.ZERO and dir.distance_to(village) * radius < VILLAGE + margin
+
+
+## Dải đất 32 m trước cổng làng, để trống cho người đi bộ tới.
+func in_lane(dir: Vector3, margin: float) -> bool:
+	if village == Vector3.ZERO or dir.distance_to(village) * radius > VILLAGE + 32.0:
+		return false
+	var ahead := dir.dot(village_front) * radius
+	return ahead > 0.0 and absf(dir.dot(village_front.cross(village))) * radius < 2.0 + margin
+
+
+func in_spot(dir: Vector3, margin: float) -> bool:
+	for s in spots:
+		if dir.distance_to(s.dir) * radius < SPOT + margin:
+			return true
+	return false
 
 
 func in_yard(dir: Vector3, margin: float) -> bool:
@@ -405,7 +469,7 @@ func sea_bed(dir: Vector3) -> float:
 
 ## Điểm trên lưới địa hình. Mai rùa có lưới riêng nên ở đây chỉ lấy đáy biển.
 func mesh_point(dir: Vector3) -> Vector3:
-	return dir * (radius + sea_bed(dir)) if _style == "ocean" else point(dir)
+	return dir * (radius + (sea_bed(dir) if _style == "ocean" else ground(dir)))
 
 
 func pad_at(dir: Vector3) -> Dictionary:
@@ -605,6 +669,14 @@ func oasis(dir: Vector3) -> float:
 
 ## Màu của một mặt địa hình. Alpha < 1 nghĩa là mặt đó tự phát sáng.
 func color(dir: Vector3, h: float, flat: float) -> Color:
+	var c := _wild_color(dir, h, flat)
+	if village_tone.a > 0.0 and in_village(dir, 9.0):
+		var away := dir.distance_to(village) * radius + _tone.get_noise_3dv(dir * 3.0) * 5.0
+		c = c.lerp(Color(village_tone.lightened(0.10 * _tone.get_noise_3dv(dir * 5.0)), 1.0), smoothstep(VILLAGE + 5.0, VILLAGE - 3.0, away))
+	return c
+
+
+func _wild_color(dir: Vector3, h: float, flat: float) -> Color:
 	var tone := _tone.get_noise_3dv(dir)
 	if _style == "panels":
 		return _panel_color(dir, h, flat, tone)
@@ -643,7 +715,7 @@ func color(dir: Vector3, h: float, flat: float) -> Color:
 func _shell_color(dir: Vector3, flat: float, tone: float) -> Color:
 	var at := on_turtle(dir)
 	if at == Vector2.INF:
-		return Color("4f9d58")
+		return Color("4f9d58") if deck_top(dir) == -INF else Color("d0b070")
 	var s := scute(at)
 	var ring := sin(s.x * 2.6) * 0.5 + 0.5
 	var c: Color = _colors.rock.darkened(0.24).lerp(_colors.rock.lightened(0.10), ring * smoothstep(9.0, 3.0, s.x) + 0.25 * ring)

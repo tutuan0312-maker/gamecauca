@@ -184,7 +184,7 @@ func _fish() -> void:
 	# Vừa câu xong bấm phím đi: đi luôn, cất cá và cần.
 	for id: String in ["ca_bong", "ca_trang"]:
 		await _catch(id)
-		await _wait(0.5)
+		await _wait(Fishing.GAP - 0.3)
 		var kind := c.kind
 		var from := p.global_position
 		_key(KEY_S, true)

@@ -101,7 +101,7 @@ func refresh() -> void:
 		grid.add_theme_constant_override("v_separation", 8)
 		_racks.add_child(grid)
 		grid.add_child(_item(slot, "", {name = PLAIN[slot], main = "f3efe6"}))
-		for source: Dictionary in [Looks.BASICS, Looks.PRIZES]:
+		for source: Dictionary in [Looks.BASICS, Looks.PRIZES, Looks.GIFTS]:
 			for id: String in source:
 				if source[id].slot == slot:
 					grid.add_child(_item(slot, id, source[id]))
@@ -127,4 +127,6 @@ func _item(slot: String, id: String, what: Dictionary) -> Button:
 
 
 static func _how(id: String) -> String:
+	if Looks.GIFTS.has(id):
+		return "Thân với làng %s" % VillageData.PLACES[VillageData.GIFTS.find_key(id)].name
 	return "Câu con cá cuối cùng" if id == "cuoi" else "Bí mật ở %s" % FishCatalog.planet(id).name

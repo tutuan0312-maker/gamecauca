@@ -53,6 +53,16 @@ func _meo() -> void:
 	await _shot("m_choi", 0.4)
 
 
+## Mũ tặng của các ngôi làng.
+func _mu() -> void:
+	for id: String in Looks.GIFTS:
+		Looks.wear(id)
+		Progress.changed.emit()
+		_watch(Vector3(1.0, 1.7, -2.6), 1.45)
+		await _shot("m_" + id, 0.4)
+	Progress.looks = {}
+
+
 func _tau() -> void:
 	var ship := game.ship
 	p.spawn(game.planet)
@@ -134,6 +144,8 @@ func _da() -> void:
 	game.events.start("eruption")
 	await _shot("d_nui_lua", 10.0)
 	zone = game.planet.zone
+	p.put(zone.spot(zone.polar(zone.gate_point()).x, zone.info.wide - 0.4, zone.high(zone.gate_point())))
+	await get_tree().create_timer(0.2).timeout
 	p.put(zone.lamps[1].at + zone.center * 0.3)
 	p.look_toward(zone.middle(), -0.1)
 	game.orbit.set_local_time(zone.center, -40.0)

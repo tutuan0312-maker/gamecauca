@@ -81,6 +81,8 @@ func run(delta: float, level: float, active: bool) -> void:
 		Step.HUNT:
 			# Lúc báo trước cát rung và bốc bụi quanh chân.
 			_spot = on_ground(up)
+			if d.touch > 0.5:
+				game.hud.threat.feel(2 if active and _age > 1.0 else 1)
 			p.shake = maxf(p.shake, 0.18 * d.touch)
 			Sound.keep("ant_dig", 0.8, 0.9 + 0.1 * minf(_age, 4.0), _spot)
 			if rng.randf() < delta * 26.0:
@@ -154,7 +156,7 @@ func _hold(delta: float) -> void:
 		d.fx.progress(-1.0)
 		p.body.position = Vector3.ZERO
 		return
-	if Input.is_action_just_pressed("jump"):
+	if Input.is_action_just_pressed("jump") or Settings.auto_mash(delta):
 		presses += 1.0
 		Sound.play("swing", 0.0, 0.8 + 0.05 * presses)
 		d.jolt(0.35)

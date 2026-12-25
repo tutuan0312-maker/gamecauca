@@ -56,6 +56,27 @@ static func picture(fish: Dictionary, known: bool, size: Vector2) -> SubViewport
 	return holder
 
 
+## Chụp viên ngọc thành một tấm hình nhỏ rồi gọi `ready` với tấm hình đó. Vẽ đúng một lần nên thanh đồ không tốn máy.
+static func icon(fish: Dictionary, ready: Callable) -> void:
+	if DisplayServer.get_name() == "headless":
+		ready.call(Icons.line("gem", fish.gem.color, 48))
+		return
+	var tree := Engine.get_main_loop() as SceneTree
+	var holder := picture(fish, true, Vector2(128, 128))
+	var view: SubViewport = holder.get_child(0)
+	holder.remove_child(view)
+	holder.free()
+	view.size = Vector2i(128, 128)
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	tree.root.add_child.call_deferred(view)
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	var face := view.get_texture().get_image()
+	face.generate_mipmaps()
+	view.queue_free()
+	ready.call(ImageTexture.create_from_image(face))
+
+
 ## Cá Bông: viên tròn mềm như cụm mây.
 static func _puff(lp: LowPoly, g: Dictionary) -> void:
 	lp.blob(Vector3.ZERO, Vector3.ONE * 0.50, g.color, 0.0, 14, 9)

@@ -64,7 +64,7 @@ static func create(name: String, mode := "normal", keep := true) -> Dictionary:
 	_store()
 	var save := FileAccess.open(save_file(next), FileAccess.WRITE)
 	if save:
-		save.store_string(JSON.stringify({version = 3, mode = mode, keep = keep}))
+		save.store_string(JSON.stringify({version = 4, mode = mode, keep = keep}))
 	return made
 
 

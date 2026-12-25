@@ -19,6 +19,8 @@ const SPEED_RATIO := 10.0          ## nhanh gấp mấy lần bay bằng đai t�
 const TRIP_TIME := Vector2(15, 25) ## giây, chuyến gần nhất và xa nhất
 const TRIP_SPAN := Vector2(4000, 50000)
 const BOARD_RANGE := 24.0
+const TIDY := 60.0                 ## người đi xa tàu chừng này mét thì tàu tự về nhẫn
+const TIDY_SEEN := 150.0           ## xa hơn mức này thì không thấy gì nữa, cất ngay
 const SPACE := 135.0               ## cao hơn mức này là ngoài không gian
 const HOVER_AT := Vector3(4.0, 8.5, -4.5)  ## vị trí chờ so với người: phải, trên, trước mặt
 const DOOR := Vector3(0, 1.65, -2.3)       ## cửa vào khi tàu đứng trên mặt đất
@@ -90,7 +92,7 @@ func setup(game: SolarSystem) -> void:
 
 
 func can_board() -> bool:
-	return state == State.HOVER and not _player.piloting and _player.global_position.distance_to(global_position) < BOARD_RANGE
+	return state == State.HOVER and not _player.piloting and not _game.trial() and _player.global_position.distance_to(global_position) < BOARD_RANGE
 
 
 func in_space() -> bool:
@@ -172,6 +174,9 @@ func call_here() -> void:
 		return
 	if state == State.HOVER and _player.global_position.distance_to(global_position) < BOARD_RANGE:
 		_shrink()
+		return
+	if _game.trial():
+		_player.say("Ra khỏi vòng rồi hãy gọi tàu")
 		return
 	var up := _player._look.y if _player.free else _planet.up_at(_player.global_position)
 	var ahead := _player.look_direction()
@@ -444,8 +449,16 @@ func _physics_process(delta: float) -> void:
 			speed = 0.0
 			model.lift = 0.0 if parked else 0.45
 			model.power = 0.0
-			if _player.global_position.distance_to(global_position) > 220.0:
-				stow()
+			var away := _player.global_position.distance_to(global_position)
+			if _game.trial() and not _player.fishing.busy():
+				_player.say("Tàu tự về nhẫn trong lúc bạn vượt thử thách")
+				_shrink()
+			elif away > TIDY and not _player.fishing.busy():
+				_player.say("Tàu đã tự về nhẫn. Bấm G để gọi lại")
+				if away > TIDY_SEEN:
+					stow()
+				else:
+					_shrink()
 		State.SHRINKING:
 			_t = minf(_t + delta / 1.3, 1.0)
 			reach = smoothstep(0.0, 0.15, _t) * smoothstep(1.0, 0.88, _t)

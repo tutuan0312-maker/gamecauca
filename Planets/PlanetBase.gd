@@ -30,6 +30,9 @@ var clouds: CloudShell
 var fauna := Fauna.new()
 var zone: HardZone  ## khu khó
 var secret: Secret  ## kịch bản ẩn
+var village: Village  ## null nếu hành tinh chưa có làng
+var market_dir := Vector3.ZERO  ## khu chợ nhỏ cạnh cửa hàng, ZERO nếu không có chỗ
+var bridge := {}  ## cầu qua suối, xem VillagePlan
 var clue_dir := Vector3.ZERO  ## chỗ đặt bia đá có manh mối
 var log_dirs := PackedVector3Array()  ## chỗ rơi của bốn máy ghi âm ở Xác Tàu
 
@@ -52,26 +55,14 @@ static func create(id: String, gentle := false) -> Planet:
 
 
 func build() -> void:
-	planet_id = data.id
+	plan()
 	planet_name = data.name
-	radius = data.radius
 	gravity = 18.0 * data.gravity
 	name = planet_id
 	ecosystem = $Ecosystem
 	clouds = $CloudShell
-	shape = TerrainShape.new(data)
 	_wobble.seed = PlanetData.seed_of(data) + 11
 	_wobble.frequency = 45.0
-	spawn_dir = _find_spawn()
-	if planet_id == "goc":
-		shop_dir = Shop.find_place(self)
-	elif data.liquid.solid:
-		shape.place_holes(spawn_dir, PlanetData.seed_of(data))
-		for d in shape.holes:
-			water.add(d)
-	clue_dir = Secret.find_clue(self)
-	if planet_id == "tau":
-		log_dirs = LastSignal.find_logs(self)
 	_build_terrain()
 	_build_liquid()
 	_build_river()
@@ -80,6 +71,11 @@ func build() -> void:
 	clouds.build(radius, data.cloud)
 	_build_islands()
 	Landmarks.build(self)
+	if shape.village != Vector3.ZERO:
+		village = Village.new()
+		village.name = "Village"
+		add_child(village)
+		village.build(self)
 	fauna.name = "Fauna"
 	add_child(fauna)
 	fauna.build(self)
@@ -93,16 +89,36 @@ func build() -> void:
 	secret.build(self)
 
 
+## Chọn chỗ cho mọi thứ trên bề mặt. Làng chọn sau cùng, bằng bộ số riêng, để các chỗ có từ trước không xê dịch.
+func plan() -> void:
+	planet_id = data.id
+	radius = data.radius
+	shape = TerrainShape.new(data)
+	spawn_dir = _find_spawn()
+	if planet_id == "goc":
+		shop_dir = Shop.find_place(self)
+	elif data.liquid.solid:
+		shape.place_holes(spawn_dir, PlanetData.seed_of(data))
+		for d in shape.holes:
+			water.add(d)
+	clue_dir = Secret.find_clue(self)
+	if planet_id == "tau":
+		log_dirs = LastSignal.find_logs(self)
+	VillagePlan.place(self)
+
+
 ## Nối với màn chơi: động vật bắt đầu sống.
 func wake(game: SolarSystem) -> void:
 	fauna.game = game
 	zone.wake(game)
 	secret.wake(game)
+	if village:
+		village.wake(game)
 
 
 func _hold_heavy_parts() -> void:
-	for parent: Node3D in [self, ecosystem]:
-		for c in parent.get_children():
+	for parent: Node3D in [self, ecosystem, village]:
+		for c in parent.get_children() if parent else []:
 			if c is StaticBody3D or c is MultiMeshInstance3D:
 				parent.remove_child(c)
 				_held.append([parent, c])
@@ -297,7 +313,7 @@ func _ground_tri(out: Dictionary, a: Vector3, b: Vector3, c: Vector3) -> void:
 	var linear := Color(col.r * k, col.g * k, col.b * k, col.a).srgb_to_linear()
 	lp.tri(a, b, c, linear, Vector3.ZERO)
 	var green := shape.oasis(dir)
-	if green <= 0.0 and (data.grass_density <= 0.0 or h < 1.5) or h > 19.0 or flat < (0.84 if green <= 0.0 else 0.6) or near_shop(dir, 0.0):
+	if green <= 0.0 and (data.grass_density <= 0.0 or h < 1.5) or h > 19.0 or flat < (0.84 if green <= 0.0 else 0.6) or near_shop(dir, 0.0) or VillagePlan.bare(self, dir):
 		return
 	# Cỏ mọc đúng trên mặt tam giác nên không bao giờ lơ lửng.
 	var amount: float = data.grass_density * smoothstep(1.4, 2.6, h) * smoothstep(0.84, 0.92, flat) if green <= 0.0 else 1.5 * green
@@ -321,11 +337,26 @@ func _ground_tri(out: Dictionary, a: Vector3, b: Vector3, c: Vector3) -> void:
 			tint.r * g, tint.g * g, tint.b * g * 0.92, 1.0]))
 
 
+## Đang ở trên mặt cầu qua suối hoặc trên sàn, bè của làng.
+func on_bridge(pos: Vector3) -> bool:
+	if shape.deck_top(pos.normalized()) > -INF:
+		return true
+	if bridge.is_empty():
+		return false
+	var off: Vector3 = pos - bridge.dir * (radius + bridge.a)
+	var side: Vector3 = bridge.side
+	return absf(off.dot(side)) < bridge.half + 0.3 and absf(off.dot(side.cross(bridge.dir))) < 1.5 and off.dot(bridge.dir) > -0.6 and off.dot(bridge.dir) < 6.0
+
+
 ## Nằm trong khoảng sân của cửa hàng hoặc sát bia đá, nơi không mọc gì.
 func near_shop(dir: Vector3, margin: float) -> bool:
 	for d in log_dirs:
 		if dir.distance_to(d) * radius < 1.6 + margin:
 			return true
+	if market_dir != Vector3.ZERO and dir.distance_to(market_dir) * radius < VillagePlan.MARKET + margin:
+		return true
+	if not bridge.is_empty() and dir.distance_to(bridge.dir) * radius < bridge.half + 1.0 + margin:
+		return true
 	return shop_dir != Vector3.ZERO and dir.distance_to(shop_dir) * radius < Shop.CLEAR + margin or clue_dir != Vector3.ZERO and dir.distance_to(clue_dir) * radius < 2.0 + margin
 
 
@@ -471,7 +502,7 @@ func _sea_row(index: int) -> void:
 		var u := tan((float(i) / SEA * 2.0 - 1.0) * PI * 0.25)
 		var d := (up + ax * u + ay * v).normalized()
 		dirs.append(d)
-		cols.append(Color(clampf(-(shape.height(d) if shape.pads.is_empty() else shape.raw_height(d)) / 16.0, 0.0, 1.0), 0.0, 0.0))
+		cols.append(Color(clampf(-(shape.ground(d) if shape.pads.is_empty() else shape.raw_height(d)) / 16.0, 0.0, 1.0), 0.0, 0.0))
 	_results[index] = [dirs, cols]
 
 

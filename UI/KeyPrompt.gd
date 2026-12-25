@@ -3,7 +3,8 @@ extends Control
 ## Lời nhắc phím bấm: tên phím nằm trong lời ("F: lên tàu") được vẽ thành một phím nổi, bấm thì lún xuống.
 ## Tự hiện và mờ dần, đi ngang mép vùng tương tác không bị nhấp nháy.
 
-const KEYS := "^(WASD|F|G|W|S|T|P|Q|E|X|R|V|C|M|J|H|B|Space|Ctrl|Shift|Tab|Esc|[0-9]-[0-9])([:.,…]?)$"
+const CLICK := "chuột\u00a0trái"  ## viết liền bằng dấu cách cứng để cả cụm nằm trong một phím
+const KEYS := "^(WASD|F|G|W|S|T|P|Q|E|R|V|C|M|J|H|B|Z|~|chuột\u00a0trái|Space|Ctrl|Shift|Tab|Esc|Enter|[0-9]-[0-9])([:.,…]?)$"
 const TALL := 46.0
 const SIZE := 19
 const LEFT := 520.0  ## từ đây sang trái ở đáy màn hình là bản đồ và các thang đo
@@ -67,7 +68,7 @@ func _lay_out(value: String) -> void:
 			x = _flush(run, x)
 			run = ""
 			var wide := maxf(_wide(hit.get_string(1), 17) + 20.0, 32.0)
-			_parts.append({key = true, text = hit.get_string(1), at = x, wide = wide, code = OS.find_keycode_from_string({Esc = "Escape"}.get(hit.get_string(1), hit.get_string(1)))})
+			_parts.append({key = true, text = hit.get_string(1), at = x, wide = wide, code = OS.find_keycode_from_string({"Esc": "Escape", "~": "QuoteLeft"}.get(hit.get_string(1), hit.get_string(1)))})
 			x += wide + 9.0
 	x = _flush(run, x)
 	custom_minimum_size = Vector2(x + 11.0, TALL)
@@ -106,7 +107,7 @@ func _draw() -> void:
 			else:
 				draw_string(_font, Vector2(p.at, 30), p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE, Color(0.93, 0.96, 1.0))
 			continue
-		var down: bool = p.code != KEY_NONE and Input.is_physical_key_pressed(p.code)
+		var down: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) if p.text == CLICK else p.code != KEY_NONE and Input.is_physical_key_pressed(p.code)
 		var sink := 3.0 if down else 0.0
 		var side := UiKit.panel(1.0, 8, 0)
 		side.bg_color = Color("8f5418")

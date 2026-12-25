@@ -15,6 +15,8 @@ var _notes := NoteField.new()
 var _alert := UiKit.label("CÁ CẮN CÂU!", 46, UiKit.GOLD, true)
 var _card := PanelContainer.new()
 var _card_text := VBoxContainer.new()
+var _got: Label    ## dòng ngọc trên thẻ cá
+var _full: Label   ## dòng báo túi đầy
 var _badge := PanelContainer.new()
 var _badge_text := UiKit.label("", 26, UiKit.GOLD, true)
 var _marker := UiKit.label("", 17, Color.WHITE, true)
@@ -30,9 +32,10 @@ func setup(player: Player) -> void:
 	_fishing.message.connect(_say)
 	_player.notice.connect(_say)
 	_fishing.caught.connect(_show_card)
+	_fishing.swapped.connect(_show_swap)
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	column.offset_bottom = -36
+	column.offset_bottom = -108  # chừa chỗ cho thanh đồ và dòng tên phía trên nó
 	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	column.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	column.add_theme_constant_override("separation", 8)
@@ -71,6 +74,7 @@ func setup(player: Player) -> void:
 	add_child(_marker_gale)
 	add_child(_marker_goal)
 	add_child(_marker_zone)
+	UiKit.deaf(self)
 
 
 func _process(delta: float) -> void:
@@ -91,24 +95,32 @@ func _process(delta: float) -> void:
 
 	match s:
 		Fishing.State.IDLE:
-			_prompt.text = "Giữ F rồi thả để quăng câu" if at_island and _player.mode == Player.Mode.WALK and not _fishing.barred() else ""
-			if _player.planet.secret.prompt != "":
+			var cast := "Giữ %s rồi thả để quăng câu" % KeyPrompt.CLICK if at_island and _player.mode == Player.Mode.WALK and not _fishing.barred() and not _player.carried and not _player.piloting else ""
+			_prompt.text = ""
+			if _player.game.talk.on:
+				cast = ""
+			elif _player.planet.secret.prompt != "":
 				_prompt.text = _player.planet.secret.prompt
 			elif _player.game.touch.prompt != "":
 				_prompt.text = _player.game.touch.prompt
+			elif _player.game.stash_open():
+				_prompt.text = "F: mở rương đồ"
 			elif _player.game.shop_open():
-				_prompt.text = "F: vào cửa hàng"
+				_prompt.text = "F: xem quầy hàng" if _player.game.stall_open() else "F: vào cửa hàng"
 			elif _player.game.closet_open():
 				_prompt.text = "F: mở tủ đồ"
 			elif _player.piloting or _player.carried or _player.in_space():
 				_prompt.text = ""
 			elif _player.ship.can_board():
 				_prompt.text = "F: lên tàu   ·   G: cất tàu vào nhẫn"
-		Fishing.State.CHARGE: _prompt.text = "Thả F để quăng"
-		Fishing.State.WAIT: _prompt.text = "Chờ phao chìm…   ·   F: thu dây"
+			# F và chuột không giành nhau nữa nên hai lời nhắc đứng cạnh nhau được.
+			if cast != "":
+				_prompt.text = cast if _prompt.text == "" else "%s   ·   Giữ %s: quăng câu" % [_prompt.text, KeyPrompt.CLICK]
+		Fishing.State.CHARGE: _prompt.text = "Thả %s để quăng" % KeyPrompt.CLICK
+		Fishing.State.WAIT: _prompt.text = "Chờ phao chìm…   ·   Bấm %s: thu dây" % KeyPrompt.CLICK
 		Fishing.State.BITE: _prompt.text = "Giật cần rồi! Đặt tay lên %s" % FishCatalog.keys_text(_fishing.fish) if _fishing.snatched else "Space: giật cần   ·   Đặt tay lên %s" % FishCatalog.keys_text(_fishing.fish)
 		Fishing.State.REEL: _prompt.text = ""
-		Fishing.State.SHOW: _prompt.text = "F: câu tiếp"
+		Fishing.State.SHOW: _prompt.text = ("E: bỏ ô đang chọn, lấy ngọc mới   ·   " if _fishing.spare > 0 else "") + "Bấm %s: câu tiếp" % KeyPrompt.CLICK
 		_: _prompt.text = ""
 	_place_markers(at_island)
 
@@ -159,15 +171,15 @@ func _place(label: Label, spot: Dictionary, on: bool) -> void:
 	var view := get_viewport().get_visible_rect().size
 	var at := cam.unproject_position(target)
 	if cam.is_position_behind(target):
-		at = Vector2(view.x - at.x, view.y - 130.0)
+		at = Vector2(view.x - at.x, view.y - 200.0)
 	label.reset_size()
 	var half := label.size * 0.5
-	at = at.clamp(half + Vector2(30, 90), view - half - Vector2(30, 60))
+	at = at.clamp(half + Vector2(30, 90), view - half - Vector2(30, 118))
 	# Không đè lên tên hành tinh ở góc trên bên trái.
 	if at.x < 330.0 + half.x:
-		at.y = maxf(at.y, 120.0 + half.y)
+		at.y = maxf(at.y, (150.0 if _player.game.talk.quest_shown() else 120.0) + half.y)
 	# Không đè lên lời nhắc ở giữa phía dưới.
-	if at.y > view.y - 230.0 and absf(at.x - view.x * 0.5) < 300.0 + half.x:
+	if at.y > view.y - 300.0 and absf(at.x - view.x * 0.5) < 300.0 + half.x:
 		at.x = view.x * 0.5 + (300.0 + half.x) * (1.0 if at.x >= view.x * 0.5 else -1.0)
 	# Không đè lên mini map, nhiệt kế và các thanh máu ở góc dưới bên trái.
 	if at.x < 540.0 + half.x and at.y > view.y - 390.0:
@@ -210,9 +222,25 @@ func _show_card(fish: Dictionary, size_cm: float, result: Dictionary) -> void:
 	var gem := HBoxContainer.new()
 	gem.alignment = BoxContainer.ALIGNMENT_CENTER
 	gem.add_child(PearlModel.picture(fish, true, Vector2(64, 64)))
-	gem.add_child(UiKit.label("+1 %s   (đang có %d)" % [fish.gem.name, Progress.gem_count(fish.id)], 18, Color("9fe0ff")))
+	_got = UiKit.label("", 18, Color("9fe0ff"))
+	gem.add_child(_got)
 	_card_text.add_child(gem)
+	_full = UiKit.label("Túi đầy nên viên ngọc còn nằm ngoài. Bấm 1-9 chọn một ô rồi bấm E: đồ trong ô đó mất hẳn", 16, UiKit.GOLD, true)
+	_full.visible = result.get("left", 0) > 0
+	_card_text.add_child(_full)
+	_count_gem(fish, int(result.get("gems", 1)) - int(result.get("left", 0)))
+	UiKit.deaf(_card)
 	if result.badge:
 		_badge_text.text = "%s đã nằm vào găng\nĐã câu đủ cá của %s  ·  %d / %d huy hiệu" % [
 			FishCatalog.planet(fish.planet).badge, FishCatalog.planet(fish.planet).name, Progress.badges.size(), FishCatalog.PLANETS.size()]
 		_badge_time = 8.0
+
+
+func _count_gem(fish: Dictionary, n: int) -> void:
+	_got.text = "%s%s   (đang có %d%s)" % ["+%d " % n if n > 0 else "", fish.gem.name, Progress.gem_count(fish.id), ", rương %d" % Progress.stored(fish.id) if Progress.stored(fish.id) > 0 else ""]
+
+
+## Vừa bỏ một ô để lấy viên ngọc mới.
+func _show_swap(id: String) -> void:
+	_count_gem(_fishing.fish, 1)
+	_full.text = "Đã bỏ một ô %s" % Hotbar.name_of(id) if id != "" else ""

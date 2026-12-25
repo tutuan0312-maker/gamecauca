@@ -134,6 +134,11 @@ func dangerous() -> bool:
 	return active and inside
 
 
+## Đang ở phần không được gọi tàu.
+func locked() -> bool:
+	return false
+
+
 func holds(pos: Vector3) -> bool:
 	return pos.normalized().distance_to(center) * ball() < info.wide and high(pos) < 30.0
 
@@ -153,6 +158,7 @@ func _process(delta: float) -> void:
 	time += delta
 	prompt = ""
 	alarm = ""
+	p.boxed = false
 	_watch_clue()
 	inside = not game.vitals.safe() and not game.vitals.dead and holds(p.global_position)
 	if p.global_position.distance_to(middle()) > NEAR and not active and center != Vector3.ZERO:

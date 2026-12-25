@@ -101,6 +101,11 @@ func _process(delta: float) -> void:
 	_wet.step(delta, lerpf(0.25, 1.0, fauna.game.sky.day))
 
 
+## Đang ở trên mặt nước, nhìn thấy được.
+func shown() -> bool:
+	return visible and (_depth > -1.6 and _leap < 0.0 or _leap > 0.2 and _leap < 0.8)
+
+
 func _splash(d: Vector3, r: float) -> void:
 	Sound.at("splash_big", d * r, 5.0, 0.6)
 	for i in 26:

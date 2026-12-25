@@ -1,12 +1,13 @@
 class_name WarnMark
 extends MeshInstance3D
-## Vòng đỏ ôm sát mặt đất báo chỗ sắp trúng đòn. Dùng chung cho thú dữ và khu khó.
+## Vòng đỏ ôm sát mặt đất báo chỗ có thứ sắp rơi xuống: sét, bom lửa, đá. Đòn của con vật thì không vẽ, xem HitZone.
 
 const SEGS := 26
 const ROWS: Array[float] = [0.0, 0.35, 0.7, 0.9, 1.0]
 
 var center := Vector3.ZERO
 var radius := 3.0
+var quiet := false     ## đòn của con vật: vẫn tính trúng trượt nhưng không vẽ, không kêu
 
 var _mat := ShaderMaterial.new()
 var _beep := 0.0       ## fill tới mức này thì kêu tiếng báo kế tiếp
@@ -25,6 +26,8 @@ func _init() -> void:
 func place(at: Vector3, r: float, skip: Array[RID] = []) -> void:
 	center = at
 	radius = r
+	if quiet:
+		return
 	var up := at.normalized()
 	var side := up.cross(Vector3(0.31, 0.83, 0.47)).normalized()
 	var space := get_world_3d().direct_space_state
@@ -57,6 +60,8 @@ func place(at: Vector3, r: float, skip: Array[RID] = []) -> void:
 
 
 func fill(k: float) -> void:
+	if quiet:
+		return
 	_mat.set_shader_parameter("fill", clampf(k, 0.0, 1.0))
 	# Càng sắp đánh tiếng báo càng dồn.
 	if k >= _beep and k < 1.0:

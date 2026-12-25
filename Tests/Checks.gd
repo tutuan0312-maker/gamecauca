@@ -305,6 +305,16 @@ func _scope() -> void:
 	await _tap(KEY_C)
 
 
+## Bấm hoặc thả chuột trái ở giữa màn hình, đi qua đúng đường nhập liệu của game.
+func _click(down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = down
+	e.position = get_viewport().get_visible_rect().size * 0.5
+	e.global_position = e.position
+	Input.parse_input_event(e)
+
+
 func _key(code: Key, down: bool) -> void:
 	var e := InputEventKey.new()
 	e.physical_keycode = code
@@ -318,6 +328,18 @@ func _tap(code: Key) -> void:
 	await _wait(0.06)
 	_key(code, false)
 	await _wait(0.06)
+
+
+## Vào khu khó qua cửa rồi đứng ở một chỗ bên trong; đặt thẳng vào giữa thì khu đuổi về cửa.
+func _into_zone(z: HardZone, at: Vector3) -> void:
+	if not z.inside:
+		var gate := z.gate_point()
+		p.put(gate)
+		await _wait(0.1)
+		p.put(z.spot(z.polar(gate).x, z.info.wide - 0.4, z.high(gate)))
+		await get_tree().process_frame
+		await get_tree().process_frame
+	p.put(at)
 
 
 func _wait(seconds: float) -> void:
